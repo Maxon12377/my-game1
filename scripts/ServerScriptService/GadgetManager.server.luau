@@ -741,7 +741,10 @@ task.spawn(function()
 
 				triggered = true
 
-				stunEvent:Fire(record.Duration)
+				stunEvent:Fire(
+					record.Duration,
+					record.Owner
+				)
 
 				notify(
 
