@@ -288,6 +288,25 @@ end
 
 assert(release:IsA("BindableFunction"))
 
+-- Событие успешного укрытия (этап 12)
+-- Нужно для ежедневных заданий.
+
+local hidEvent = SSS:FindFirstChild(
+	"PlayerSuccessfullyHid"
+)
+
+if not hidEvent then
+
+	hidEvent = Instance.new("BindableEvent")
+
+	hidEvent.Name = "PlayerSuccessfullyHid"
+
+	hidEvent.Parent = SSS
+
+end
+
+assert(hidEvent:IsA("BindableEvent"))
+
 release.OnInvoke = function(player)
 
 	if typeof(player) ~= "Instance"
@@ -512,6 +531,8 @@ local function enterSpot(player, spotRecord)
 
 	player:SetAttribute("IsHidden", true)
 
+	hidEvent:Fire(player)
+
 	root.AssemblyLinearVelocity = Vector3.zero
 
 	root.AssemblyAngularVelocity = Vector3.zero
@@ -570,6 +591,12 @@ local SPOT_NAMES = {
 local function registerSpot(spot)
 
 	if not spot:IsA("BasePart") then
+		return
+	end
+
+	-- Защита от повторной регистрации
+
+	if spotRecords[spot] then
 		return
 	end
 
@@ -706,6 +733,14 @@ for _, spot in ipairs(Spots:GetChildren()) do
 	registerSpot(spot)
 
 end
+
+-- Новые укрытия (ЭТАП 14) регистрируются сразу
+
+Spots.ChildAdded:Connect(function(spot)
+
+	task.defer(registerSpot, spot)
+
+end)
 
 --==================================================
 -- ВЫХОД ПО КНОПКЕ
