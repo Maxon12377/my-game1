@@ -50,6 +50,12 @@ LootConfig.Rarities = {
 		HoldDuration = 1.2,
 	},
 
+	Mythic = {
+		DisplayName = "Мифический",
+		Color = Color3.fromRGB(255,80,220),
+		HoldDuration = 1.6,
+	},
+
 }
 
 -- Зоны
@@ -228,6 +234,69 @@ LootConfig.Items = {
 		ModelName = "SecretSuitcase",
 		Zone = "Floor2",
 		SpawnWeight = 15,
+	},
+
+	-- СЕКРЕТНЫЙ ПОДВАЛ (ЭТАП 14)
+
+	AntiqueSafe = {
+		Name = "Старинный сейф",
+		Price = 2500,
+		WeightSlowdown = 7,
+		Rarity = "Epic",
+		ModelName = "AntiqueSafe",
+		Zone = "Basement",
+		SpawnWeight = 30,
+	},
+
+	GoldSuitcase = {
+		Name = "Чемодан с золотом",
+		Price = 3500,
+		WeightSlowdown = 6,
+		Rarity = "Epic",
+		ModelName = "GoldSuitcase",
+		Zone = "Basement",
+		SpawnWeight = 26,
+	},
+
+	DiamondBoris = {
+		Name = "Алмазная статуя Бориса",
+		Price = 5000,
+		WeightSlowdown = 8,
+		Rarity = "Legendary",
+		ModelName = "DiamondBoris",
+		Zone = "Basement",
+		SpawnWeight = 20,
+	},
+
+	RocketEngine = {
+		Name = "Ракетный двигатель",
+		Price = 7500,
+		WeightSlowdown = 10,
+		Rarity = "Legendary",
+		ModelName = "RocketEngine",
+		Zone = "Basement",
+		SpawnWeight = 16,
+	},
+
+	DiamondToilet = {
+		Name = "Алмазный унитаз",
+		Price = 10000,
+		WeightSlowdown = 9,
+		Rarity = "Legendary",
+		ModelName = "DiamondToilet",
+		Zone = "Basement",
+		SpawnWeight = 12,
+	},
+
+	MoonCrystal = {
+		Name = "Лунный кристалл",
+		Price = 12000,
+		WeightSlowdown = 4,
+		Rarity = "Mythic",
+		ModelName = "MoonCrystal",
+		Zone = "Basement",
+		SpawnWeight = 14,
+		NightOnly = true,
 	},
 
 }
