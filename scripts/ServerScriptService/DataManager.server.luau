@@ -193,6 +193,276 @@ end
 -- НАЧАЛЬНЫЕ ДАННЫЕ
 --==================================================
 
+-- Структура прогресса (этап 13):
+-- уровень, опыт, перерождения, коллекция
+
+local function defaultProgress()
+
+	return {
+
+		Level = 1,
+
+		XP = 0,
+
+		Rebirths = 0,
+
+		Collection = {},
+
+	}
+
+end
+
+local function sanitizeProgress(progress)
+
+	if type(progress) ~= "table" then
+
+		return defaultProgress()
+
+	end
+
+	local clean = defaultProgress()
+
+	local function readNumber(value, min, max, fallback)
+
+		if type(value) == "number"
+			and value == value then
+
+			value = math.floor(value)
+
+			if value < min then
+				return min
+			end
+
+			if value > max then
+				return max
+			end
+
+			return value
+
+		end
+
+		return fallback
+
+	end
+
+	clean.Level = readNumber(
+		progress.Level, 1, 100, 1
+	)
+
+	clean.XP = readNumber(
+		progress.XP, 0, 100000000, 0
+	)
+
+	clean.Rebirths = readNumber(
+		progress.Rebirths, 0, 10000, 0
+	)
+
+	if type(progress.Collection) == "table" then
+
+		local seen = {}
+
+		for _, id in ipairs(progress.Collection) do
+
+			if type(id) == "string"
+				and #id <= 40
+				and not seen[id]
+				and #clean.Collection < 200 then
+
+				seen[id] = true
+
+				table.insert(clean.Collection, id)
+
+			end
+
+		end
+
+	end
+
+	return clean
+
+end
+
+-- Структура данных наград (этап 12)
+
+local function defaultRewards()
+
+	return {
+
+		DailyStreak = 0,
+
+		DailyLastDay = 0,
+
+		PlaytimeDay = 0,
+
+		PlaytimeMask = 0,
+
+		PlaytimeToday = 0,
+
+		PlaytimeTotal = 0,
+
+		QuestDay = 0,
+
+		QuestSlots = {
+
+			{ Id = "", Progress = 0, Claimed = false },
+			{ Id = "", Progress = 0, Claimed = false },
+			{ Id = "", Progress = 0, Claimed = false },
+
+		},
+
+		Achievements = {},
+
+		SelectedTitle = "",
+
+		GoldenToiletSold = false,
+
+		BorisSlips = 0,
+
+		QuestsCompleted = 0,
+
+	}
+
+end
+
+-- Миграция данных наград старых профилей
+
+local function sanitizeRewards(rewards)
+
+	if type(rewards) ~= "table" then
+
+		return defaultRewards()
+
+	end
+
+	local clean = defaultRewards()
+
+	local function readNumber(value, min, max, fallback)
+
+		if type(value) == "number"
+			and value == value then
+
+			value = math.floor(value)
+
+			if value < min then
+				return min
+			end
+
+			if value > max then
+				return max
+			end
+
+			return value
+
+		end
+
+		return fallback
+
+	end
+
+	clean.DailyStreak = readNumber(
+		rewards.DailyStreak, 0, 7, 0
+	)
+
+	clean.DailyLastDay = readNumber(
+		rewards.DailyLastDay, 0, 1000000, 0
+	)
+
+	clean.PlaytimeDay = readNumber(
+		rewards.PlaytimeDay, 0, 1000000, 0
+	)
+
+	clean.PlaytimeMask = readNumber(
+		rewards.PlaytimeMask, 0, 63, 0
+	)
+
+	clean.PlaytimeToday = readNumber(
+		rewards.PlaytimeToday, 0, 86400, 0
+	)
+
+	clean.PlaytimeTotal = readNumber(
+		rewards.PlaytimeTotal, 0, 100000000, 0
+	)
+
+	clean.QuestDay = readNumber(
+		rewards.QuestDay, 0, 1000000, 0
+	)
+
+	clean.BorisSlips = readNumber(
+		rewards.BorisSlips, 0, 100000000, 0
+	)
+
+	clean.QuestsCompleted = readNumber(
+		rewards.QuestsCompleted, 0, 100000000, 0
+	)
+
+	if type(rewards.SelectedTitle) == "string"
+		and #rewards.SelectedTitle <= 24 then
+
+		clean.SelectedTitle = rewards.SelectedTitle
+
+	end
+
+	clean.GoldenToiletSold =
+		rewards.GoldenToiletSold == true
+
+	if type(rewards.QuestSlots) == "table" then
+
+		for index = 1, 3 do
+
+			local slot = rewards.QuestSlots[index]
+
+			if type(slot) == "table" then
+
+				if type(slot.Id) == "string"
+					and #slot.Id <= 40 then
+
+					clean.QuestSlots[index].Id =
+						slot.Id
+
+				end
+
+				clean.QuestSlots[index].Progress =
+					readNumber(
+						slot.Progress,
+						0,
+						100000000,
+						0
+					)
+
+				clean.QuestSlots[index].Claimed =
+					slot.Claimed == true
+
+			end
+
+		end
+
+	end
+
+	if type(rewards.Achievements) == "table" then
+
+		local seen = {}
+
+		for _, id in ipairs(rewards.Achievements) do
+
+			if type(id) == "string"
+				and #id <= 40
+				and not seen[id]
+				and #clean.Achievements < 100 then
+
+				seen[id] = true
+
+				table.insert(clean.Achievements, id)
+
+			end
+
+		end
+
+	end
+
+	return clean
+
+end
+
 local function defaultData()
 
 	return {
@@ -208,6 +478,10 @@ local function defaultData()
 		GadgetsInventory = Gadgets.GetDefaultInventory(),
 
 		GarageStyle = "Auto",
+
+		Rewards = defaultRewards(),
+
+		Progress = defaultProgress(),
 
 		PurchaseData = {
 
@@ -320,6 +594,14 @@ local function validateData(data)
 		data.GarageStyle
 	)
 
+	-- Миграция данных наград (этап 12)
+
+	data.Rewards = sanitizeRewards(data.Rewards)
+
+	-- Миграция прогресса (этап 13)
+
+	data.Progress = sanitizeProgress(data.Progress)
+
 	-- Проверка и миграция покупок
 
 	if not PurchaseService.Validate(data) then
@@ -362,7 +644,20 @@ end
 
 local function createValue(parent, name, value)
 
-	local obj = Instance.new("IntValue")
+	-- Поддерживаем числа, строки и булевы значения
+	local className = "IntValue"
+
+	if type(value) == "string" then
+
+		className = "StringValue"
+
+	elseif type(value) == "boolean" then
+
+		className = "BoolValue"
+
+	end
+
+	local obj = Instance.new(className)
 
 	obj.Name = name
 	obj.Value = value
@@ -547,6 +842,124 @@ local function createDataFolder(player, data)
 
 	end
 
+	-- Данные наград (этап 12)
+
+	local rewards = createFolder(folder, "Rewards")
+
+	local rewardData = data.Rewards
+		or defaultRewards()
+
+	createValue(
+		rewards, "DailyStreak", rewardData.DailyStreak
+	)
+
+	createValue(
+		rewards, "DailyLastDay", rewardData.DailyLastDay
+	)
+
+	createValue(
+		rewards, "PlaytimeDay", rewardData.PlaytimeDay
+	)
+
+	createValue(
+		rewards, "PlaytimeMask", rewardData.PlaytimeMask
+	)
+
+	createValue(
+		rewards, "PlaytimeToday", rewardData.PlaytimeToday
+	)
+
+	createValue(
+		rewards, "PlaytimeTotal", rewardData.PlaytimeTotal
+	)
+
+	createValue(
+		rewards, "QuestDay", rewardData.QuestDay
+	)
+
+	createValue(
+		rewards, "SelectedTitle", rewardData.SelectedTitle
+	)
+
+	createValue(
+		rewards,
+		"GoldenToiletSold",
+		rewardData.GoldenToiletSold
+	)
+
+	createValue(
+		rewards, "BorisSlips", rewardData.BorisSlips
+	)
+
+	createValue(
+		rewards, "QuestsCompleted", rewardData.QuestsCompleted
+	)
+
+	for index = 1, 3 do
+
+		local slot = rewardData.QuestSlots[index]
+
+		createValue(
+			rewards,
+			"Quest" .. index .. "Id",
+			slot.Id
+		)
+
+		createValue(
+			rewards,
+			"Quest" .. index .. "Progress",
+			slot.Progress
+		)
+
+		createValue(
+			rewards,
+			"Quest" .. index .. "Claimed",
+			slot.Claimed
+		)
+
+	end
+
+	local achievements = createFolder(
+		rewards,
+		"Achievements"
+	)
+
+	for _, id in ipairs(rewardData.Achievements) do
+
+		createValue(achievements, id, true)
+
+	end
+
+	-- Прогресс: уровень, опыт, коллекция (этап 13)
+
+	local progressData = data.Progress
+		or defaultProgress()
+
+	local progress = createFolder(folder, "Progress")
+
+	createValue(
+		progress, "Level", progressData.Level
+	)
+
+	createValue(
+		progress, "XP", progressData.XP
+	)
+
+	createValue(
+		progress, "Rebirths", progressData.Rebirths
+	)
+
+	local collection = createFolder(
+		progress,
+		"Collection"
+	)
+
+	for _, id in ipairs(progressData.Collection) do
+
+		createValue(collection, id, true)
+
+	end
+
 	folder.Parent = DataFolder
 
 	return folder
@@ -594,6 +1007,193 @@ end
 -- СОЗДАНИЕ СНИМКА ПРОФИЛЯ
 --==================================================
 
+local function readProgress(folder)
+
+	local progressFolder = folder:FindFirstChild(
+		"Progress"
+	)
+
+	if not progressFolder then
+
+		return defaultProgress()
+
+	end
+
+	local data = defaultProgress()
+
+	local function readNumber(name, fallback)
+
+		local obj = progressFolder:FindFirstChild(name)
+
+		if obj and type(obj.Value) == "number" then
+
+			return obj.Value
+
+		end
+
+		return fallback
+
+	end
+
+	data.Level = readNumber("Level", 1)
+	data.XP = readNumber("XP", 0)
+	data.Rebirths = readNumber("Rebirths", 0)
+
+	local collection = progressFolder:FindFirstChild(
+		"Collection"
+	)
+
+	if collection then
+
+		for _, child in ipairs(
+			collection:GetChildren()
+			) do
+
+			if child:IsA("BoolValue")
+				and child.Value
+				and #data.Collection < 200 then
+
+				table.insert(
+					data.Collection,
+					child.Name
+				)
+
+			end
+
+		end
+
+	end
+
+	return sanitizeProgress(data)
+
+end
+
+local function readRewards(folder)
+
+	local rewardsFolder = folder:FindFirstChild(
+		"Rewards"
+	)
+
+	if not rewardsFolder then
+
+		return defaultRewards()
+
+	end
+
+	local data = defaultRewards()
+
+	local function readNumber(name, fallback)
+
+		local obj = rewardsFolder:FindFirstChild(name)
+
+		if obj and type(obj.Value) == "number" then
+
+			return obj.Value
+
+		end
+
+		return fallback
+
+	end
+
+	data.DailyStreak = readNumber("DailyStreak", 0)
+	data.DailyLastDay = readNumber("DailyLastDay", 0)
+	data.PlaytimeDay = readNumber("PlaytimeDay", 0)
+	data.PlaytimeMask = readNumber("PlaytimeMask", 0)
+	data.PlaytimeToday = readNumber("PlaytimeToday", 0)
+	data.PlaytimeTotal = readNumber("PlaytimeTotal", 0)
+	data.QuestDay = readNumber("QuestDay", 0)
+	data.BorisSlips = readNumber("BorisSlips", 0)
+	data.QuestsCompleted = readNumber("QuestsCompleted", 0)
+
+	local title = rewardsFolder:FindFirstChild(
+		"SelectedTitle"
+	)
+
+	if title and type(title.Value) == "string" then
+
+		data.SelectedTitle = title.Value
+
+	end
+
+	local toiletFlag = rewardsFolder:FindFirstChild(
+		"GoldenToiletSold"
+	)
+
+	if toiletFlag
+		and type(toiletFlag.Value) == "boolean" then
+
+		data.GoldenToiletSold = toiletFlag.Value
+
+	end
+
+	for index = 1, 3 do
+
+		local idObj = rewardsFolder:FindFirstChild(
+			"Quest" .. index .. "Id"
+		)
+
+		local progressObj = rewardsFolder:FindFirstChild(
+			"Quest" .. index .. "Progress"
+		)
+
+		local claimedObj = rewardsFolder:FindFirstChild(
+			"Quest" .. index .. "Claimed"
+		)
+
+		if idObj and type(idObj.Value) == "string" then
+
+			data.QuestSlots[index].Id = idObj.Value
+
+		end
+
+		if progressObj
+			and type(progressObj.Value) == "number" then
+
+			data.QuestSlots[index].Progress =
+				progressObj.Value
+
+		end
+
+		if claimedObj
+			and type(claimedObj.Value) == "boolean" then
+
+			data.QuestSlots[index].Claimed =
+				claimedObj.Value
+
+		end
+
+	end
+
+	local achievements = rewardsFolder:FindFirstChild(
+		"Achievements"
+	)
+
+	if achievements then
+
+		for _, child in ipairs(
+			achievements:GetChildren()
+			) do
+
+			if child:IsA("BoolValue")
+				and child.Value
+				and #data.Achievements < 100 then
+
+				table.insert(
+					data.Achievements,
+					child.Name
+				)
+
+			end
+
+		end
+
+	end
+
+	return sanitizeRewards(data)
+
+end
+
 local function getSnapshot(profile)
 
 	local folder = profile.Folder
@@ -614,6 +1214,10 @@ local function getSnapshot(profile)
 		GarageStyle = normalizeGarageStyle(
 			folder:GetAttribute("GarageStyle")
 		),
+
+		Rewards = readRewards(folder),
+
+		Progress = readProgress(folder),
 
 		UpgradeLevels = {},
 
@@ -709,6 +1313,10 @@ local function writeData(player, profile, release)
 				oldData.TotalStolen = snapshot.TotalStolen
 
 				oldData.GarageStyle = snapshot.GarageStyle
+
+				oldData.Rewards = snapshot.Rewards
+
+				oldData.Progress = snapshot.Progress
 
 				oldData.LastSave = os.time()
 
