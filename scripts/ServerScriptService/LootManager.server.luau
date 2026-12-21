@@ -1,14 +1,22 @@
 -- CRAZY_NEIGHBOR_PREMIUM_11_5
 -- CRAZY_NEIGHBOR_STAGE_8_INSTALLED
+-- CRAZY_NEIGHBOR_PREMIUM_11_9_3
 --==================================================
 -- CRAZY NEIGHBOR
--- LOOT MANAGER V1
+-- LOOT MANAGER V3
+--==================================================
+-- Обновление 11.9.3:
+-- - продажа считается через PremiumConfig.CalculateSale
+-- - вместимость считается через PremiumConfig.GetMaxCarry
+-- - серверное событие LootSold для заданий и опыта
+-- - удалены дублирующиеся проверки
 --==================================================
 
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local SS = game:GetService("ServerStorage")
 local SSS = game:GetService("ServerScriptService")
+local Lighting = game:GetService("Lighting")
 
 --==================================================
 -- МОДУЛИ
@@ -107,6 +115,29 @@ assert(
 )
 
 --==================================================
+-- СОБЫТИЕ УСПЕШНОЙ ПРОДАЖИ
+--==================================================
+-- Для будущих заданий, опыта и достижений.
+-- Продажа подтверждается здесь, а не через Money.Changed.
+
+local lootSoldEvent = SSS:FindFirstChild("LootSold")
+
+if not lootSoldEvent then
+
+	lootSoldEvent = Instance.new("BindableEvent")
+
+	lootSoldEvent.Name = "LootSold"
+
+	lootSoldEvent.Parent = SSS
+
+end
+
+assert(
+	lootSoldEvent:IsA("BindableEvent"),
+	"LootSold должен быть BindableEvent"
+)
+
+--==================================================
 -- ПОЛУЧЕНИЕ ДАННЫХ
 --==================================================
 
@@ -186,19 +217,9 @@ local PremiumConfig = require(
 	Modules:WaitForChild("PremiumConfig")
 )
 
-local function ownsPremium(player, key)
-
-	local config = PremiumConfig.Passes[key]
-
-	if not config then
-		return false
-	end
-
-	return player:GetAttribute(
-		"Premium_" .. key
-	) == true
-
-end
+-- Вместимость считает единый PremiumConfig V2:
+-- четвёртый слот только после полной прокачки
+-- рюкзака и только с пропуском Big Backpack.
 
 local function getPremiumCarry(player, data)
 
@@ -211,61 +232,62 @@ local function getPremiumCarry(player, data)
 	local capacityConfig =
 		Upgrades.Upgrades.Capacity
 
-	if not capacityConfig then
-		return normalCapacity
-	end
+	local maxLevel = 3
 
-	if capacityLevel >= capacityConfig.MaxLevel
-		and ownsPremium(player, "BigBackpack") then
+	if capacityConfig
+		and capacityConfig.MaxLevel then
 
-		local bonus =
-			PremiumConfig.Passes.BigBackpack.ExtraSlots or 1
-
-		return math.min(
-			4,
-			normalCapacity + bonus
-		)
+		maxLevel = capacityConfig.MaxLevel
 
 	end
 
-	return normalCapacity
+	return PremiumConfig.GetMaxCarry(
+		player,
+		normalCapacity,
+		capacityLevel,
+		maxLevel
+	)
 
 end
 
+-- Бонус продажи считает единый PremiumConfig V2:
+-- VIP +15%, ExtraMoney +25%, суммарно до 40%.
+
 local function calculatePremiumSale(player, basePrice)
 
-	local vipPercent = 0
-	local extraPercent = 0
-
-	if ownsPremium(player, "VIP") then
-
-		vipPercent = math.round(
-			PremiumConfig.Passes.VIP.Bonus * 100
+	local total, bonus, percent =
+		PremiumConfig.CalculateSale(
+			player,
+			basePrice
 		)
+
+	-- Постоянный бонус перерождений (этап 13):
+	-- +10% к продаже за каждое перерождение
+
+	local rebirthPercent =
+		player:GetAttribute(
+			"RebirthSalePercent"
+		) or 0
+
+	if rebirthPercent > 0 then
+
+		local rebirthBonus = math.floor(
+
+			(basePrice * rebirthPercent + 50)
+
+				/ 100
+
+		)
+
+		total += rebirthBonus
+
+		bonus += rebirthBonus
+
+		percent += rebirthPercent
 
 	end
 
-	if ownsPremium(player, "ExtraMoney") then
-
-		extraPercent = math.round(
-			PremiumConfig.Passes.ExtraMoney.Bonus * 100
-		)
-
-	end
-
-	local totalPercent = math.clamp(
-		vipPercent + extraPercent,
-		0,
-		40
-	)
-
-	local bonus = math.floor(
-		(basePrice * totalPercent + 50) / 100
-	)
-
-	return basePrice + bonus,
-		bonus,
-		totalPercent
+	return total, bonus, percent
 
 end
 
@@ -641,13 +663,6 @@ local function canPickup(player, record)
 		return false
 	end
 
-
-
-	if player:GetAttribute("IsSlipped") then
-		return false
-	end
-
-
 	if record.State ~= "World"
 		and record.State ~= "Dropped" then
 
@@ -962,6 +977,34 @@ spawnItem = function(record, keepSameItem)
 
 	end
 
+	-- Ночной предмет (ЭТАП 14): Лунный кристалл
+	-- появляется только ночью — днём перебираем
+
+	if item and item.NightOnly then
+
+		local nightTries = 0
+
+		while item
+			and item.NightOnly
+			and Lighting:GetAttribute("IsNight") ~= true
+			and nightTries < 12 do
+
+			id, item = LootConfig.GetRandomItem(zone)
+
+			nightTries += 1
+
+		end
+
+		if item
+			and item.NightOnly
+			and Lighting:GetAttribute("IsNight") ~= true then
+
+			id, item = nil, nil
+
+		end
+
+	end
+
 	if not id or not item then
 
 		warn("[LootManager] Нет предметов в зоне:", zone)
@@ -1272,6 +1315,8 @@ local function sellInventory(player, base, sellZone)
 
 	local total = 0
 
+	local soldIds = {}
+
 	for _, record in ipairs(inventory) do
 
 		if record.State ~= "Carried"
@@ -1282,6 +1327,8 @@ local function sellInventory(player, base, sellZone)
 		end
 
 		total += record.Item.Price
+
+		table.insert(soldIds, record.Id)
 
 	end
 
@@ -1367,6 +1414,17 @@ local function sellInventory(player, base, sellZone)
 		premiumPercent
 	)
 
+
+	-- Подтверждённое серверное событие продажи.
+	-- Передаётся в LootSold для заданий и опыта.
+
+	lootSoldEvent:Fire(
+		player,
+		soldIds,
+		soldCount,
+		baseSalePrice,
+		total
+	)
 
 	print(
 		"[LootManager]",
@@ -1571,32 +1629,8 @@ local function setupPlayer(player)
 
 	end
 
-	for _, attributeName in ipairs({
-
-		"IsCrouching",
-
-		"IsHidden",
-
-		"IsCaught",
-
-	}) do
-
-		connect(
-
-			player:GetAttributeChangedSignal(attributeName),
-
-			function()
-
-				refreshPlayer(player)
-
-			end
-
-		)
-
-	end
-
 	-- Обновляем серверную вместимость, стоимость
--- и скорость при изменении состояния.
+	-- и скорость при изменении состояния.
 
 	for _, attributeName in ipairs({
 
@@ -1612,7 +1646,7 @@ local function setupPlayer(player)
 
 		"IsCaught",
 
-	}) do
+		}) do
 
 		connect(
 
@@ -1797,10 +1831,13 @@ end
 
 local spawnedCount = 0
 
-for _, point in ipairs(SpawnFolder:GetChildren()) do
+-- Регистрация точки спавна. Используется при запуске
+-- и для новых точек этапа 14 (ChildAdded).
+
+local function registerSpawnPoint(point)
 
 	if not point:IsA("BasePart") then
-		continue
+		return
 	end
 
 	local zone = point:GetAttribute("Zone")
@@ -1812,7 +1849,7 @@ for _, point in ipairs(SpawnFolder:GetChildren()) do
 			point.Name
 		)
 
-		continue
+		return
 
 	end
 
@@ -1850,15 +1887,36 @@ for _, point in ipairs(SpawnFolder:GetChildren()) do
 
 end
 
+-- Запуск по существующим точкам
+
+for _, point in ipairs(SpawnFolder:GetChildren()) do
+
+	registerSpawnPoint(point)
+
+end
+
+-- Новые точки (ЭТАП 14): подвал добавляет их
+-- во время работы сервера
+
+SpawnFolder.ChildAdded:Connect(function(child)
+
+	task.defer(registerSpawnPoint, child)
+
+end)
+
 print("==========================================")
 
-print("✅ LOOT MANAGER ЗАПУЩЕН")
+print("✅ LOOT MANAGER V3 ЗАПУЩЕН")
 
 print("✅ Предметов на карте:", spawnedCount)
 
 print("✅ Система кражи активирована")
 
 print("✅ Система продажи активирована")
+
+print("✅ Premium-бонусы: PremiumConfig V2")
+
+print("✅ Событие продажи: LootSold")
 
 print("✅ Возврат выпавшего лута: 15 секунд")
 
