@@ -1,8 +1,16 @@
 -- CRAZY_NEIGHBOR_PREMIUM_11_5
+-- CRAZY_NEIGHBOR_PREMIUM_11_9_4
 --==================================================
 -- CRAZY NEIGHBOR & HIS TREASURES
--- HUD CONTROLLER V1
+-- HUD CONTROLLER V2
 -- Основной игровой интерфейс
+--==================================================
+-- Обновление 11.9.4:
+-- - скрытие HUD при RewardsMenuOpen
+-- - VIP-баланс, золотая рамка и VIP-бейдж
+-- - бонус продажи и итоговая цена
+-- - 4-й слот добычи (MaxCarry)
+-- - иконка скорости без Unicode
 --==================================================
 
 local Players = game:GetService("Players")
@@ -2918,7 +2926,7 @@ for _, premiumAttribute in ipairs({
 
 	"Premium_BigBackpack",
 
-}) do
+	}) do
 
 	player:GetAttributeChangedSignal(
 		premiumAttribute
@@ -2958,6 +2966,518 @@ workspace:GetPropertyChangedSignal(
 bindCamera()
 
 --==================================================
+-- ПРОГРЕСС: УРОВЕНЬ И ПЕРЕРОЖДЕНИЕ (ЭТАП 13)
+--==================================================
+
+local TS = game:GetService("TweenService")
+
+local ProgressSync = Remotes:WaitForChild("ProgressSync")
+
+local RequestRebirth = Remotes:WaitForChild("RequestRebirth")
+
+local chipData = {
+
+	Level = 1,
+
+	XP = 0,
+
+	XPNeeded = 40,
+
+	RankName = "Мелкий воришка",
+
+	Rebirths = 0,
+
+	RebirthPercent = 0,
+
+	CanRebirth = false,
+
+}
+
+local chip = create("Frame", screen, {
+
+	Name = "LevelChip",
+
+	AnchorPoint = Vector2.new(0.5, 0),
+
+	Position = UDim2.new(0.5, 0, 0, 100),
+
+	Size = UDim2.fromOffset(260, 64),
+
+	BackgroundColor3 = COLORS.Background,
+
+	Visible = false,
+
+})
+
+corner(chip, 14)
+
+stroke(chip, COLORS.Purple, 2)
+
+local chipRank = create("TextLabel", chip, {
+
+	Position = UDim2.fromOffset(10, 7),
+
+	Size = UDim2.fromOffset(240, 20),
+
+	BackgroundTransparency = 1,
+
+	Text = "УР. 1 · МЕЛКИЙ ВОРИШКА",
+
+	TextColor3 = COLORS.White,
+
+	TextSize = 15,
+
+	Font = Enum.Font.GothamBlack,
+
+	TextXAlignment = Enum.TextXAlignment.Left,
+
+})
+
+local xpBack = create("Frame", chip, {
+
+	Position = UDim2.fromOffset(10, 33),
+
+	Size = UDim2.fromOffset(186, 16),
+
+	BackgroundColor3 = COLORS.Panel,
+
+})
+
+corner(xpBack, 8)
+
+local xpFill = create("Frame", xpBack, {
+
+	Size = UDim2.fromScale(0, 1),
+
+	BackgroundColor3 = COLORS.Green,
+
+})
+
+corner(xpFill, 8)
+
+local xpLabel = create("TextLabel", chip, {
+
+	Position = UDim2.fromOffset(202, 33),
+
+	Size = UDim2.fromOffset(52, 16),
+
+	BackgroundTransparency = 1,
+
+	Text = "0/40",
+
+	TextColor3 = COLORS.Secondary,
+
+	TextSize = 12,
+
+	Font = Enum.Font.GothamBold,
+
+	TextXAlignment = Enum.TextXAlignment.Left,
+
+})
+
+local rebirthButton = create("TextButton", screen, {
+
+	Name = "RebirthButton",
+
+	AnchorPoint = Vector2.new(0, 0.5),
+
+	Position = UDim2.new(0.5, 144, 0, 132),
+
+	Size = UDim2.fromOffset(172, 40),
+
+	BackgroundColor3 = COLORS.Green,
+
+	Text = "ПЕРЕРОЖДЕНИЕ",
+
+	TextColor3 = COLORS.Background,
+
+	TextSize = 16,
+
+	Font = Enum.Font.GothamBlack,
+
+	Visible = false,
+
+})
+
+corner(rebirthButton, 12)
+
+local levelFlash = create("TextLabel", screen, {
+
+	Name = "LevelFlash",
+
+	AnchorPoint = Vector2.new(0.5, 0),
+
+	Position = UDim2.new(0.5, 0, 0, 186),
+
+	Size = UDim2.fromOffset(700, 60),
+
+	BackgroundTransparency = 1,
+
+	Text = "",
+
+	TextColor3 = COLORS.Yellow,
+
+	TextSize = 40,
+
+	Font = Enum.Font.GothamBlack,
+
+	TextStrokeColor3 = COLORS.Background,
+
+	TextStrokeTransparency = 0.35,
+
+	Visible = false,
+
+})
+
+-- Затемнение под попапом перерождения
+
+local rebirthShade = create("Frame", screen, {
+
+	Name = "RebirthShade",
+
+	Size = UDim2.fromScale(1, 1),
+
+	BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+
+	BackgroundTransparency = 0.55,
+
+	Active = true,
+
+	Visible = false,
+
+	ZIndex = 29,
+
+})
+
+local rebirthPopup = create("Frame", screen, {
+
+	Name = "RebirthPopup",
+
+	AnchorPoint = Vector2.new(0.5, 0.5),
+
+	Position = UDim2.fromScale(0.5, 0.5),
+
+	Size = UDim2.fromOffset(470, 330),
+
+	BackgroundColor3 = COLORS.Background,
+
+	Visible = false,
+
+	ZIndex = 30,
+
+})
+
+corner(rebirthPopup, 18)
+
+stroke(rebirthPopup, COLORS.Purple, 2)
+
+local popupTitle = create("TextLabel", rebirthPopup, {
+
+	Position = UDim2.fromOffset(0, 16),
+
+	Size = UDim2.new(1, 0, 0, 34),
+
+	BackgroundTransparency = 1,
+
+	Text = "ПЕРЕРОЖДЕНИЕ",
+
+	TextColor3 = COLORS.Yellow,
+
+	TextSize = 28,
+
+	Font = Enum.Font.GothamBlack,
+
+	ZIndex = 31,
+
+})
+
+local popupInfo = create("TextLabel", rebirthPopup, {
+
+	Position = UDim2.fromOffset(24, 60),
+
+	Size = UDim2.new(1, -48, 0, 140),
+
+	BackgroundTransparency = 1,
+
+	Text = "",
+
+	TextColor3 = COLORS.Secondary,
+
+	TextSize = 16,
+
+	Font = Enum.Font.Gotham,
+
+	TextXAlignment = Enum.TextXAlignment.Left,
+
+	TextYAlignment = Enum.TextYAlignment.Top,
+
+	TextWrapped = true,
+
+	ZIndex = 31,
+
+})
+
+local popupBonus = create("TextLabel", rebirthPopup, {
+
+	Position = UDim2.fromOffset(24, 212),
+
+	Size = UDim2.new(1, -48, 0, 30),
+
+	BackgroundTransparency = 1,
+
+	Text = "",
+
+	TextColor3 = COLORS.Green,
+
+	TextSize = 18,
+
+	Font = Enum.Font.GothamBlack,
+
+	ZIndex = 31,
+
+})
+
+local popupConfirm = create("TextButton", rebirthPopup, {
+
+	Position = UDim2.fromOffset(24, 262),
+
+	Size = UDim2.fromOffset(200, 50),
+
+	BackgroundColor3 = COLORS.Green,
+
+	Text = "ДА, ПЕРЕРОЖДАТЬСЯ",
+
+	TextColor3 = COLORS.Background,
+
+	TextSize = 17,
+
+	Font = Enum.Font.GothamBlack,
+
+	ZIndex = 31,
+
+})
+
+corner(popupConfirm, 12)
+
+local popupCancel = create("TextButton", rebirthPopup, {
+
+	Position = UDim2.fromOffset(246, 262),
+
+	Size = UDim2.fromOffset(200, 50),
+
+	BackgroundColor3 = COLORS.Panel,
+
+	Text = "ОТМЕНА",
+
+	TextColor3 = COLORS.White,
+
+	TextSize = 17,
+
+	Font = Enum.Font.GothamBold,
+
+	ZIndex = 31,
+
+})
+
+corner(popupCancel, 12)
+
+local function renderChip()
+
+	chipRank.Text = "УР. " .. chipData.Level .. " · "
+		.. string.upper(chipData.RankName)
+
+	local ratio = chipData.XPNeeded > 0
+
+		and math.clamp(
+
+			chipData.XP / chipData.XPNeeded,
+
+			0,
+
+			1
+
+		)
+
+		or 0
+
+	xpFill.Size = UDim2.fromScale(ratio, 1)
+
+	xpLabel.Text = chipData.XP .. "/" .. chipData.XPNeeded
+
+	rebirthButton.Visible = chipData.CanRebirth
+		and chip.Visible
+
+	player:SetAttribute(
+
+		"RebirthSalePercent",
+
+		chipData.RebirthPercent
+
+	)
+
+end
+
+ProgressSync.OnClientEvent:Connect(function(data)
+
+	if type(data) ~= "table" then
+
+		return
+
+	end
+
+	local oldLevel = chipData.Level
+
+	if type(data.Level) == "number" then
+
+		chipData.Level = data.Level
+
+	end
+
+	if type(data.XP) == "number" then
+
+		chipData.XP = data.XP
+
+	end
+
+	if type(data.XPNeeded) == "number" then
+
+		chipData.XPNeeded = data.XPNeeded
+
+	end
+
+	if type(data.RankName) == "string" then
+
+		chipData.RankName = data.RankName
+
+	end
+
+	if type(data.Rebirths) == "number" then
+
+		chipData.Rebirths = data.Rebirths
+
+	end
+
+	if type(data.RebirthPercent) == "number" then
+
+		chipData.RebirthPercent = data.RebirthPercent
+
+	end
+
+	if type(data.CanRebirth) == "boolean" then
+
+		chipData.CanRebirth = data.CanRebirth
+
+	end
+
+	renderChip()
+
+	-- Вспышка нового уровня
+
+	if chipData.Level > oldLevel then
+
+		levelFlash.Text = "НОВЫЙ УРОВЕНЬ "
+
+			.. chipData.Level .. "!"
+
+		levelFlash.Visible = true
+
+		levelFlash.TextTransparency = 0
+
+		levelFlash.Position = UDim2.new(0.5, 0, 0, 186)
+
+		TS:Create(
+
+			levelFlash,
+
+			TweenInfo.new(
+
+				0.9,
+
+				Enum.EasingStyle.Quad,
+
+				Enum.EasingDirection.Out,
+
+				0,
+
+				false,
+
+				0.8
+
+			),
+
+			{
+
+				TextTransparency = 1,
+
+				Position = UDim2.new(0.5, 0, 0, 156),
+
+			}
+
+		):Play()
+
+		task.delay(2, function()
+
+			levelFlash.Visible = false
+
+		end)
+
+	end
+
+end)
+
+rebirthButton.Activated:Connect(function()
+
+	popupInfo.Text =
+
+		"• Уровень и опыт → сброс\n"
+
+		.. "• Деньги → сброс\n"
+
+		.. "• Улучшения → стартовые\n\n"
+
+		.. "СОХРАНЯЮТСЯ: гаджеты, донат, коллекция,\n"
+
+		.. "достижения, титулы, статистика"
+
+	popupBonus.Text = "БОНУС К ПРОДАЖЕ: +"
+
+		.. (chipData.RebirthPercent + 10)
+
+		.. "% ЗА КАЖДОЕ ПЕРЕРОЖДЕНИЕ"
+
+	rebirthShade.Visible = true
+
+	rebirthPopup.Visible = true
+
+end)
+
+popupConfirm.Activated:Connect(function()
+
+	RequestRebirth:FireServer()
+
+	rebirthShade.Visible = false
+
+	rebirthPopup.Visible = false
+
+end)
+
+popupCancel.Activated:Connect(function()
+
+	rebirthShade.Visible = false
+
+	rebirthPopup.Visible = false
+
+end)
+
+renderChip()
+
+task.delay(3, function()
+
+	ProgressSync:FireServer()
+
+end)
+
+--==================================================
 -- ОТСЛЕЖИВАНИЕ МАГАЗИНА
 --==================================================
 
@@ -2979,6 +3499,21 @@ local function checkShop()
 	opened = opened
 		or player:GetAttribute("PremiumShopOpen") == true
 		or player:GetAttribute("MainMenuOpen") == true
+		or player:GetAttribute("RewardsMenuOpen") == true
+
+	chip.Visible = not opened
+
+	rebirthButton.Visible = not opened
+
+		and chipData.CanRebirth
+
+	if opened then
+
+		rebirthShade.Visible = false
+
+		rebirthPopup.Visible = false
+
+	end
 
 	if opened == shopOpen then
 
@@ -3116,4 +3651,7 @@ print("[HUDController] Баланс готов")
 print("[HUDController] Характеристики готовы")
 print("[HUDController] Добыча готова")
 print("[HUDController] Индикатор опасности готов")
+print("[HUDController V2] Premium HUD готов")
+print("[HUDController V2] Скрытие: меню, магазины, награды")
+print("[HUDController V2] Маркер: CRAZY_NEIGHBOR_PREMIUM_11_9_4")
 print("==========================================")
