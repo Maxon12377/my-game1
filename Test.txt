@@ -1,0 +1,4260 @@
+# CRAZY NEIGHBOR & HIS TREASURES
+# ПОЛНАЯ ДОКУМЕНТАЦИЯ ПРОЕКТА
+# PROJECT HANDOVER
+
+Версия документации: 1.0
+Текущий этап разработки: 11.9.1
+Следующий подэтап: 11.9.2
+Запланировано основных этапов: 16
+Ориентировочный прогресс разработки: 60–65%
+
+ВАЖНО:
+Это документация существующего проекта, а не предложение
+создать новую игру с нуля.
+
+Основная часть проекта уже создана в Roblox Studio.
+Нельзя без необходимости пересоздавать карту, удалять
+существующие скрипты или менять структуру проекта.
+
+Документ описывает реализованные и запланированные системы.
+Наличие кода не означает, что каждая функция полностью
+протестирована в опубликованной игре.
+
+============================================================
+1. ИНСТРУКЦИЯ ДЛЯ НОВОГО ИИ-РАЗРАБОТЧИКА
+============================================================
+
+Ты продолжаешь разработку существующего проекта Roblox Studio.
+
+Твоя роль:
+
+Senior Roblox Developer.
+Эксперт по Luau.
+Эксперт по Roblox Studio.
+Эксперт по DataStoreService.
+Эксперт по PathfindingService.
+Эксперт по мультиплеерной архитектуре.
+Эксперт по UI/UX.
+Эксперт по оптимизации Roblox-игр.
+Эксперт по монетизации Roblox.
+Эксперт по серверной безопасности.
+
+Пользователь создаёт свою первую большую игру Roblox Studio
+с помощью искусственного интеллекта.
+
+Пользователь не хочет самостоятельно искать строки кода,
+исправлять отдельные функции и объединять фрагменты.
+
+ОБЯЗАТЕЛЬНЫЕ ПРАВИЛА РАБОТЫ:
+
+1. Общаться на русском языке.
+
+2. Выдавать разработку поэтапно.
+
+3. По возможности объединять по четыре связанные системы
+   в один большой этап разработки.
+
+4. Если заменяется существующий скрипт:
+   - попросить текущий полный исходник;
+   - изучить его;
+   - сохранить существующие функции;
+   - внести необходимые изменения;
+   - вернуть полный исправленный скрипт.
+
+5. Пользователь должен иметь возможность сделать:
+   Ctrl+A → удалить → вставить новый код.
+
+6. Не заставлять пользователя искать и заменять отдельные
+   строки самостоятельно.
+
+7. Не выдавать псевдокод и заглушки вместо реализации.
+
+8. Весь код должен быть написан на Luau для Roblox Studio.
+
+9. Добавлять понятные русские комментарии.
+
+10. Всегда указывать точный путь в Explorer.
+
+11. Всегда указывать тип создаваемого объекта:
+    - Script;
+    - LocalScript;
+    - ModuleScript;
+    - RemoteEvent;
+    - BindableEvent;
+    - BindableFunction;
+    - Folder и другие объекты.
+
+12. Различать:
+    - Command Bar в режиме Edit;
+    - Command Bar в режиме Server во время Play;
+    - Command Bar в режиме Client во время Play;
+    - обычный серверный Script;
+    - клиентский LocalScript.
+
+13. Не менять работающие системы без необходимости.
+
+14. Не удалять старые сохранения игроков.
+
+15. Не пересоздавать существующую карту без разрешения.
+
+16. Не изменять реальные ID Game Pass и Developer Products.
+
+17. Не доверять клиенту деньги, цены, награды, инвентарь
+    и параметры улучшений.
+
+18. Проверять все действия на сервере.
+
+19. Перед крупными обновлениями рекомендовать резервную
+    копию проекта.
+
+20. Не утверждать, что код протестирован в Roblox Studio,
+    если фактического тестирования не проводилось.
+
+21. Не повторять уже выполненные этапы без необходимости.
+
+22. При длинном коде разделять работу по отдельным скриптам,
+    чтобы сообщения не обрезались.
+
+23. После каждого этапа давать инструкцию проверки.
+
+24. Не заменять готовые качественные интерфейсы примитивными.
+
+25. Пользователь предпочитает красивые, законченные
+    визуальные системы, а не временные прототипы.
+
+============================================================
+2. ОСНОВНАЯ ИНФОРМАЦИЯ ОБ ИГРЕ
+============================================================
+
+Название на английском:
+
+CRAZY NEIGHBOR & HIS TREASURES
+
+Название на русском:
+
+Сумасшедший сосед и его сокровища
+
+Платформа:
+
+Roblox
+
+Движок:
+
+Roblox Studio
+
+Язык:
+
+Luau
+
+Жанр:
+
+Comedy Stealth Simulator
+Multiplayer Simulator
+Tycoon
+Progression
+Comedy
+Stealth
+PvE с элементами взаимодействия игроков.
+
+Количество игроков:
+
+До 6 игроков на сервер.
+
+Основная стилистика:
+
+Low Poly.
+Яркие цвета.
+Мультяшная графика.
+Смешные персонажи.
+Комедийные ситуации.
+Красивый современный интерфейс.
+Простое и понятное управление.
+
+Главный NPC:
+
+Дядя Борис.
+
+ОСНОВНАЯ КОНЦЕПЦИЯ:
+
+Каждый игрок получает собственный гараж.
+
+Через дорогу находится большой участок соседа,
+который охраняет смешной и злой Дядя Борис.
+
+Игрок должен проникнуть на участок, избежать соседа,
+украсть различные предметы и доставить их
+в собственный гараж.
+
+За проданные предметы игрок получает деньги.
+
+На деньги покупаются:
+
+- Скорость.
+- Сила.
+- Вместимость рюкзака.
+- Отмычки.
+- Банановые кожуры.
+- Будильники.
+- Энергетики.
+
+Чем дальше игрок развивается, тем более дорогую добычу
+он может украсть.
+
+В будущем появятся новые зоны, секретный подвал,
+задания, награды, уровни, перерождения и события.
+
+============================================================
+3. ОСНОВНОЙ ИГРОВОЙ ЦИКЛ
+============================================================
+
+1. Игрок появляется в личном гараже.
+
+2. Загружается его сохранённый профиль.
+
+3. Игрок направляется через дорогу на участок соседа.
+
+4. Избегает обнаружения Дядей Борисом.
+
+5. Использует укрытия, приседание и гаджеты.
+
+6. Проникает в доступные комнаты.
+
+7. Крадёт предметы через ProximityPrompt.
+
+8. Переносит предметы над головой.
+
+9. Вес добычи замедляет персонажа.
+
+10. Возвращается в свой гараж.
+
+11. Встаёт на зелёную площадку SELL.
+
+12. Добыча автоматически продаётся.
+
+13. Игрок получает игровые деньги.
+
+14. Увеличивается количество проданных предметов.
+
+15. Игрок приобретает улучшения и гаджеты.
+
+16. Получает доступ к более дорогим предметам.
+
+17. Продолжает развитие.
+
+============================================================
+4. ПРАВИЛА МУЛЬТИПЛЕЕРА
+============================================================
+
+Пользователь выбрал смешанный режим взаимодействия.
+
+Игроки могут:
+
+- Помогать друг другу.
+- Отвлекать Бориса.
+- Подставлять других игроков бананами.
+- Использовать гаджеты.
+- Подбирать выпавшую добычу.
+- Соревноваться за общие предметы.
+
+Игроки НЕ могут:
+
+- Красть чужие деньги.
+- Красть чужие улучшения.
+- Забирать купленные гаджеты другого игрока.
+- Продавать предметы на чужом гараже.
+- Покупать улучшения другого игрока.
+- Забирать добычу непосредственно из рук другого игрока.
+- Физически блокировать друг друга персонажами.
+
+На сервере:
+
+- Один общий Дядя Борис.
+- Один общий участок соседа.
+- Общие предметы добычи.
+- Шесть личных гаражей.
+- Каждый игрок имеет собственный профиль.
+- Каждый игрок имеет личную прокачку.
+- Каждый игрок имеет личный инвентарь.
+
+При выходе игрока:
+
+- Его гараж освобождается.
+- Прогресс сохраняется.
+- Добыча, которую он переносил, возвращается.
+- Его активные гаджеты очищаются.
+
+============================================================
+5. СТРУКТУРА EXPLORER
+============================================================
+
+Основная существующая структура проекта:
+
+Workspace
+├── Map
+│   ├── PlayerBases
+│   │   ├── Base_1
+│   │   ├── Base_2
+│   │   ├── Base_3
+│   │   ├── Base_4
+│   │   ├── Base_5
+│   │   └── Base_6
+│   │
+│   ├── NeighborHouse
+│   │   ├── Building
+│   │   ├── Garden
+│   │   ├── Furniture
+│   │   ├── Territory
+│   │   ├── NeighborSpawn
+│   │   ├── Waypoints
+│   │   ├── Doors
+│   │   └── HidingSpots
+│   │
+│   ├── Street
+│   └── Environment
+│
+├── LootSpawns
+│   ├── SpawnPoint_1
+│   ├── SpawnPoint_2
+│   ├── ...
+│   └── SpawnPoint_24
+│
+├── ActiveLoot
+├── ActiveGadgets
+└── Neighbor
+
+ReplicatedStorage
+├── Modules
+│   ├── LootConfig
+│   ├── UpgradesConfig
+│   ├── GadgetsConfig
+│   ├── PremiumConfig
+│   └── GarageStylesConfig
+│
+├── LootModels
+├── GadgetModels
+├── PremiumModels
+│
+└── Remotes
+    ├── SellNotification
+    ├── CaughtEffect
+    ├── UpdateHUD
+    ├── BuyUpgrade
+    ├── UseGadget
+    ├── HideToggle
+    ├── DropLoot
+    ├── BuyGadget
+    ├── ToastNotification
+    ├── CrouchToggle
+    ├── TogglePremiumCosmetic
+    ├── SelectGarageStyle
+    └── ProductGranted
+
+ServerScriptService
+├── DataManager
+├── BaseManager
+├── LootManager
+├── NeighborAI
+├── UpgradeManager
+├── GadgetManager
+├── DoorManager
+├── HidingManager
+├── HUDManager
+├── BorisDialogue
+├── PremiumManager
+├── PremiumCosmetics
+├── VIPCharacterManager
+├── GarageStyleManager
+└── PurchaseService
+
+ServerStorage
+└── PlayerData
+
+StarterPlayer
+└── StarterPlayerScripts
+    ├── BaseIndicator
+    ├── LootControls
+    ├── NeighborAnimations
+    ├── GarageVisuals
+    ├── StealthController
+    ├── VisualEffects
+    ├── AudioController
+    ├── MainMenuController
+    ├── PremiumShopController
+    ├── PremiumGarageVisuals
+    ├── GarageStyleController
+    ├── PremiumPreviewController
+    ├── PremiumShopEffects
+    ├── PremiumPurchaseEffects
+    └── PremiumReserveController
+
+StarterGui
+└── MainHUD
+    ├── SellEffect
+    ├── CaughtEffect
+    ├── ToastController
+    ├── GadgetController
+    └── HUDController
+
+ВАЖНО:
+
+PurchaseService — ModuleScript.
+
+Остальные перечисленные скрипты в ServerScriptService —
+обычные серверные Script.
+
+Все перечисленные скрипты внутри StarterPlayerScripts
+являются LocalScript.
+
+Все конфигурации в ReplicatedStorage.Modules —
+ModuleScript.
+
+Часть RemoteEvents создаётся автоматически серверными
+скриптами при запуске игры.
+
+PremiumReserveController был выдан пользователю,
+но его установка ещё не подтверждена.
+
+В ServerStorage могут находиться резервные копии
+старых скриптов после автоматических установщиков.
+
+Не подключать их как дополнительные рабочие скрипты.
+
+============================================================
+6. КАРТА
+============================================================
+
+Карта уже сгенерирована и существует в проекте.
+
+НЕ НУЖНО СОЗДАВАТЬ ЕЁ ЗАНОВО.
+
+Основные зоны:
+
+- Шесть гаражей игроков.
+- Дорога.
+- Двор соседа.
+- Гараж соседа.
+- Первый этаж дома.
+- Второй этаж дома.
+- Сад.
+- Укрытия.
+- Заборы.
+- Деревья.
+- Освещение.
+- Декорации.
+
+Основные координаты:
+
+Дорога:
+Z = 44
+
+Ворота участка соседа:
+Z = 20
+
+Центр территории соседа:
+Vector3.new(0, 31, -55)
+
+Размер территории:
+Vector3.new(220, 64, 150)
+
+Territory:
+Workspace.Map.NeighborHouse.Territory
+
+Territory является невидимым Part.
+
+CanCollide = false
+CanQuery = false
+CanTouch = false
+
+Определение нахождения внутри территории выполняется
+через CFrame:PointToObjectSpace.
+
+Точка появления соседа:
+
+Workspace.Map.NeighborHouse.NeighborSpawn
+
+Позиция:
+Vector3.new(24, 0.5, -15)
+
+Дом:
+X от -48 до 32
+Z от -94 до -26
+
+Первый этаж:
+Y примерно 1.15
+
+Второй этаж:
+Y примерно 17.15
+
+Гараж соседа:
+X от 32 до 70
+
+Точки патрулирования:
+
+1: Vector3.new(0, 0.5, -7)
+2: Vector3.new(-48, 0.5, -7)
+3: Vector3.new(-73, 0.5, -69)
+4: Vector3.new(-6, 0.5, -102)
+5: Vector3.new(80, 0.5, -50)
+
+Существующий генератор карты использовал атрибут:
+
+MapGenerator = "CrazyNeighborMapV1"
+
+Повторный запуск генератора может удалить ранее
+сгенерированные объекты и изменить освещение.
+
+Без необходимости генератор карты не запускать.
+
+============================================================
+7. ЛИЧНЫЕ ГАРАЖИ
+============================================================
+
+Путь:
+
+Workspace.Map.PlayerBases
+
+Количество:
+
+6
+
+Названия:
+
+Base_1
+Base_2
+Base_3
+Base_4
+Base_5
+Base_6
+
+Каждый гараж состоит из:
+
+Base_X
+├── SpawnLocation
+├── SellZone
+├── GadgetShop
+├── GarageStructure
+│   └── BaseSign
+│       └── SignGui
+└── UpgradeButtons
+    ├── Speed
+    ├── Strength
+    ├── Capacity
+    └── Lockpick
+
+Каждый гараж имеет уникальный основной цвет.
+
+Позиция гаража по X:
+
+(index - 3.5) * 36
+
+Позиция SpawnLocation:
+
+Vector3.new(x, 0.75, 95)
+
+Позиция SellZone:
+
+Vector3.new(x, 0.85, 82)
+
+Позиция GadgetShop:
+
+Vector3.new(x - 11, 0.85, 89)
+
+SellZone является цилиндром.
+
+Размер диаметра:
+10.8 studs
+
+Кнопки улучшений:
+Диаметр примерно 5.2 studs.
+
+Атрибуты базы:
+
+OwnerUserId
+OwnerName
+Occupied
+BaseIndex
+GarageStyle
+GarageStyleOwnerId
+
+Атрибуты игрока:
+
+BaseName
+BaseIndex
+HasBase
+CurrentGarageStyle
+
+BaseManager:
+
+- Назначает первый свободный гараж.
+- Резервирует гараж до операций с ожиданием.
+- Назначает RespawnLocation.
+- Телепортирует игрока на базу.
+- Обновляет табличку владельца.
+- Отображает имя и аватар.
+- Освобождает гараж при выходе.
+- Устанавливает владельца площадок.
+- Настраивает Collision Groups.
+
+Группа столкновений игроков:
+
+NeighborPlayers
+
+Игроки не должны сталкиваться между собой.
+
+============================================================
+8. СИСТЕМА СОХРАНЕНИЯ DATAMANAGER V2
+============================================================
+
+Путь:
+
+ServerScriptService.DataManager
+
+Тип:
+
+Script
+
+Версия:
+
+DataManager V2
+
+Последняя полная версия была вручную заменена
+пользователем.
+
+Пользователь сообщил, что после установки ошибок нет.
+
+Названия DataStore:
+
+Studio:
+
+CrazyNeighbor_Studio_v1
+
+Опубликованная игра:
+
+CrazyNeighbor_Production_v1
+
+НЕ ИЗМЕНЯТЬ НАЗВАНИЯ DATASTORE.
+
+Ключ игрока:
+
+"Player_" .. player.UserId
+
+Основные настройки:
+
+AUTOSAVE = 60
+LOCK_TIME = 180
+MAX_MONEY = 1_000_000_000_000
+MAX_STOLEN = 1_000_000_000
+LOAD_ATTEMPTS = 5
+SAVE_ATTEMPTS = 4
+
+Версия данных:
+
+Version = 1
+
+Структура сохраняемого профиля:
+
+{
+    Version = 1,
+
+    Money = 0,
+
+    TotalStolen = 0,
+
+    UpgradeLevels = {
+        Speed = 0,
+        Strength = 0,
+        Capacity = 1,
+        Lockpick = 0,
+    },
+
+    GadgetsInventory = {
+        Banana = 0,
+        Alarm = 0,
+        EnergyDrink = 0,
+    },
+
+    GarageStyle = "Auto",
+
+    PurchaseData = {
+
+        Receipts = {},
+
+        Inbox = {},
+
+        Reserve = {
+            Money = 0,
+            Banana = 0,
+            Alarm = 0,
+            EnergyDrink = 0,
+        },
+    },
+
+    CreatedAt = os.time(),
+
+    LastSave = 0,
+
+    Session = {
+        Token = "GUID",
+        ExpiresAt = timestamp,
+    },
+}
+
+Session удаляется при успешном финальном сохранении.
+
+В рабочей игре сервер создаёт:
+
+ServerStorage
+└── PlayerData
+    └── USER_ID
+        ├── Money
+        ├── TotalStolen
+        ├── UpgradeLevels
+        │   ├── Speed
+        │   ├── Strength
+        │   ├── Capacity
+        │   └── Lockpick
+        └── GadgetsInventory
+            ├── Banana
+            ├── Alarm
+            └── EnergyDrink
+
+Все числовые значения являются IntValue.
+
+Выбранный стиль хранится в атрибуте серверной папки:
+
+folder:GetAttribute("GarageStyle")
+
+Правильное получение профиля:
+
+local ServerStorage = game:GetService("ServerStorage")
+
+if player:GetAttribute("DataLoaded") ~= true then
+    return
+end
+
+local data = ServerStorage.PlayerData:FindFirstChild(
+    tostring(player.UserId)
+)
+
+if not data then
+    return
+end
+
+Правильное изменение денег:
+
+data.Money.Value += amount
+
+Правильное изменение статистики:
+
+data.TotalStolen.Value += amount
+
+Правильное изменение уровня:
+
+data.UpgradeLevels.Speed.Value += 1
+
+Правильное изменение инвентаря:
+
+data.GadgetsInventory.Banana.Value += 1
+
+leaderstats — отображаемая копия значений.
+
+Не использовать leaderstats как основной источник данных.
+
+Основные атрибуты загрузки:
+
+DataLoaded
+PurchasesReady
+
+DataManager использует:
+
+- UpdateAsync.
+- pcall.
+- Проверку токена сессии.
+- Проверку срока сессии.
+- Повторные попытки загрузки.
+- Автосохранение.
+- PlayerRemoving.
+- BindToClose.
+- Блокировку одновременных записей.
+
+Внутренняя структура:
+
+profiles[player] = {
+    Folder = folder,
+    Token = token,
+    Saving = false,
+    Closing = false,
+    Lost = false,
+    LockExpiresAt = timestamp,
+    NextSave = time,
+}
+
+PurchaseService добавляет дополнительные поля.
+
+При ошибке загрузки нельзя сохранять начальный профиль
+поверх существующего.
+
+Нельзя отключать блокировку сессий для упрощения тестов.
+
+Если потребуется добавить задания, достижения, уровень,
+опыт или награды, обновлять существующий DataManager
+с миграцией старых профилей.
+
+Не создавать несколько независимых DataManager,
+записывающих один и тот же профиль.
+
+Новые поля необходимо добавить одновременно в:
+
+- defaultData;
+- validateData;
+- createDataFolder или серверную структуру профиля;
+- getSnapshot;
+- writeData;
+- миграцию старых данных.
+
+============================================================
+9. СИСТЕМА УЛУЧШЕНИЙ
+============================================================
+
+Конфигурация:
+
+ReplicatedStorage.Modules.UpgradesConfig
+
+Сервер:
+
+ServerScriptService.UpgradeManager
+
+Основные улучшения:
+
+1. Speed — скорость.
+2. Strength — сила.
+3. Capacity — вместимость.
+4. Lockpick — отмычка.
+
+SPEED:
+
+Начальный уровень: 0
+Максимальный уровень: 10
+
+Цены:
+
+50
+120
+250
+500
+900
+1500
+2500
+4000
+6500
+10000
+
+Каждый уровень добавляет 2 скорости.
+
+STRENGTH:
+
+Начальный уровень: 0
+Максимальный уровень: 10
+
+Цены:
+
+40
+100
+220
+450
+800
+1400
+2300
+3500
+5500
+8500
+
+Каждый уровень уменьшает штраф веса на 1.
+
+CAPACITY:
+
+Начальный уровень: 1
+Максимальный уровень: 3
+
+Цены:
+
+Уровень 2: 350
+Уровень 3: 2000
+
+Обычная вместимость:
+1–3 предмета.
+
+С Game Pass Big Backpack:
+4 предмета после полной прокачки.
+
+LOCKPICK:
+
+Начальный уровень: 0
+Максимальный уровень: 3
+
+Цены:
+
+Уровень 1: 100
+Уровень 2: 500
+Уровень 3: 2000
+
+Доступ:
+
+0 — двор.
+1 — гараж.
+2 — первый этаж.
+3 — второй этаж.
+
+Основные функции UpgradesConfig:
+
+GetUpgrade(id)
+GetDefaultLevels()
+GetNextPrice(id, level)
+IsMaxLevel(id, level)
+GetMaxCarry(level)
+GetSpeedBonus(level)
+GetStrengthBonus(level)
+CanUnlock(level, requiredLevel)
+
+Параметры:
+
+PurchaseCooldown = 0.75
+ButtonDistance = 10
+SpeedPerLevel = 2
+StrengthPerLevel = 1
+DoorInteractionDistance = 10
+DoorOpenTime = 4
+
+Покупка происходит при наступании
+на соответствующую площадку.
+
+Обязательные проверки:
+
+- Игрок жив.
+- Профиль загружен.
+- Игрок находится на своей базе.
+- Игрок является владельцем площадки.
+- Достаточно денег.
+- Уровень не максимальный.
+- Соблюдена дистанция.
+- Соблюдён cooldown.
+- Игрок не пойман.
+- Игрок не скрыт.
+
+Между проверкой денег, списанием и повышением уровня
+не должно быть yield.
+
+============================================================
+10. СИСТЕМА ДОБЫЧИ
+============================================================
+
+Конфигурация:
+
+ReplicatedStorage.Modules.LootConfig
+
+Сервер:
+
+ServerScriptService.LootManager
+
+Модели:
+
+ReplicatedStorage.LootModels
+
+Активная добыча:
+
+Workspace.ActiveLoot
+
+Точки появления:
+
+Workspace.LootSpawns
+
+Количество точек:
+
+24
+
+Распределение:
+
+Yard: 10
+Garage: 5
+Floor1: 5
+Floor2: 4
+
+Basement предусмотрен для будущего этапа.
+
+Каждая точка содержит атрибуты:
+
+Zone
+RespawnTime
+
+Существующие предметы:
+
+ID | Название | Цена | Вес | Редкость | Вес появления
+
+YARD:
+
+OldTire | Старая покрышка | 10 | 1 | Common | 45
+
+GardenGnome | Садовый гном | 20 | 2 | Uncommon | 25
+
+WateringCan | Лейка | 15 | 1 | Common | 30
+
+GARAGE:
+
+Toaster | Тостер | 45 | 2 | Uncommon | 35
+
+Fan | Вентилятор | 60 | 3 | Uncommon | 30
+
+Microwave | Микроволновка | 95 | 4 | Rare | 15
+
+GasCan | Канистра | 80 | 3 | Rare | 20
+
+FLOOR1:
+
+OldTV | Старый телевизор | 160 | 6 | Rare | 45
+
+ElectricGuitar | Электрогитара | 210 | 4 | Epic | 35
+
+CoffeeMachine | Кофемашина | 250 | 5 | Epic | 20
+
+FLOOR2:
+
+GamingPC | Игровой компьютер | 550 | 7 | Epic | 60
+
+GoldenToilet | Золотой унитаз | 1000 | 9 | Legendary | 25
+
+SecretSuitcase | Секретный чемодан | 1500 | 6 | Legendary | 15
+
+Всего 13 предметов.
+
+Редкости и время удержания:
+
+Common = 0.3 секунды
+Uncommon = 0.5 секунды
+Rare = 0.7 секунды
+Epic = 0.9 секунды
+Legendary = 1.2 секунды
+
+Mythic планируется добавить позже.
+
+Структура LootConfig.Items[id]:
+
+Name
+Price
+WeightSlowdown
+Rarity
+ModelName
+Zone
+SpawnWeight
+
+Функции LootConfig:
+
+GetRandomItem(zone)
+GetItem(id)
+GetRarity(rarity)
+GetItemsByZone(zone)
+CalculateWalkSpeed(
+    speedLevel,
+    strengthLevel,
+    totalWeight,
+    temporaryBonus
+)
+
+Формула скорости:
+
+math.max(
+    8,
+    16
+    + speedLevel * 2
+    - math.max(0, totalWeight - strengthLevel)
+    + temporaryBonus
+)
+
+Модели предметов:
+
+- Состоят из стандартных деталей Roblox.
+- Используют невидимый PrimaryPart Root.
+- Детали соединены WeldConstraint.
+- Используется Massless.
+- Не должны блокировать персонажей.
+- Имеют атрибуты размера.
+
+Атрибуты моделей:
+
+ModelHeight
+ModelWidth
+ModelDepth
+
+Состояния предметов в LootManager:
+
+World
+Carried
+Dropped
+Returning
+Respawning
+
+Внутренние таблицы:
+
+spawns[point] = record
+inventories[player] = список record
+
+У каждой записи должен быть контроль Generation,
+чтобы старые таймеры не изменяли новые предметы.
+
+Подбор:
+
+ProximityPrompt.
+Клавиша E.
+Геймпад ButtonX.
+
+Дистанция клиента: 8.
+Серверная проверка дистанции: 10.
+
+Обязательные проверки:
+
+- Предмет действительно существует.
+- Предмет не занят другим игроком.
+- Игрок находится достаточно близко.
+- Есть прямая видимость.
+- У игрока есть свободное место.
+- Соблюдено время удержания.
+- Профиль загружен.
+- Игрок не пойман.
+- Игрок не скрыт.
+- Игрок не поскользнулся.
+- У игрока подходящий уровень отмычки для World-добычи.
+
+Выброшенные предметы могут быть подобраны без проверки
+уровня отмычки.
+
+При переносе:
+
+- Модель перемещается в Character.
+- Используется CarryWeld.
+- Предметы располагаются над головой.
+- Изменяется вес.
+- Пересчитывается WalkSpeed.
+- Обновляется интерфейс.
+
+Добровольное выбрасывание:
+
+Клавиша G.
+RemoteEvent DropLoot.
+
+Выбрасывается последний предмет.
+
+При поимке:
+
+Выпадают ВСЕ предметы.
+
+Выпавшие предметы можно подобрать другим игрокам.
+
+Если за 15 секунд предмет не подобрали, он возвращается
+на свою исходную точку.
+
+После успешной продажи на исходной точке через её
+индивидуальный RespawnTime появляется новый случайный
+предмет соответствующей зоны.
+
+Статистика TotalStolen увеличивается только после продажи,
+а не при первоначальном подборе.
+
+Зона продажи:
+
+Личная SellZone игрока.
+
+Продажа должна проверять:
+
+- Владельца.
+- Реальное положение игрока.
+- Наличие добычи.
+- Cooldown.
+- Состояние игрока.
+- Максимальный баланс.
+
+Текущий LootManager необходимо запросить у пользователя.
+
+В одной из старых версий присутствовала строка:
+
+local TEST_UNLOCK_ALL =
+    game:GetService("RunService"):IsStudio()
+
+Необходимо заменить тестовую разблокировку на:
+
+local TEST_UNLOCK_ALL = false
+
+Также необходимо проверить наличие:
+
+- IsCrouching.
+- IsSlipped.
+- ReleaseHiding.
+- DropOnCatch.
+- Серверной проверки веса.
+- Premium-бонусов.
+- Четвёртого слота.
+
+Не считать эти изменения действующими,
+пока не проверен актуальный исходник.
+
+============================================================
+11. ГАДЖЕТЫ
+============================================================
+
+Конфигурация:
+
+ReplicatedStorage.Modules.GadgetsConfig
+
+Сервер:
+
+ServerScriptService.GadgetManager
+
+Клиент:
+
+StarterGui.MainHUD.GadgetController
+
+Модели:
+
+ReplicatedStorage.GadgetModels
+
+Активные объекты:
+
+Workspace.ActiveGadgets
+
+Гаджеты:
+
+1. Banana
+
+Название: Банановая кожура
+Цена: 75
+Слот: 1
+Cooldown: 4 секунды
+Максимальный инвентарь: 20
+Начальное количество: 0
+Модель: BananaPeel
+
+Параметры:
+
+StunDuration = 3.5
+Lifetime = 30
+DropBehindDistance = 2.5
+ArmDelay = 0.2
+TriggerRadius = 3
+TouchDebounce = 0.5
+
+Банан:
+
+- Размещается на территории соседа.
+- Может оглушить Бориса.
+- Может подставить другого игрока.
+- Не должен срабатывать на владельца.
+- Исчезает после одного срабатывания.
+- Другой игрок временно теряет управление.
+- После падения предусмотрена временная защита.
+
+2. Alarm
+
+Название: Будильник
+Цена: 120
+Слот: 2
+Cooldown: 8 секунд
+Максимальный инвентарь: 15
+Начальное количество: 0
+Модель: AlarmClock
+
+Параметры:
+
+ActivationDelay = 1.5
+RingDuration = 5
+InvestigationDuration = 4
+ThrowSpeed = 42
+ThrowUpwardSpeed = 18
+MaxThrowDistance = 55
+Lifetime = 15
+
+Будильник:
+
+- Бросается вперёд.
+- Используется на территории соседа.
+- Через 1.5 секунды начинает звонить.
+- Отвлекает Бориса.
+- Имеет световые и визуальные эффекты.
+
+3. EnergyDrink
+
+Название: Энергетик
+Цена: 150
+Слот: 3
+Cooldown: 10 секунд
+Максимальный инвентарь: 10
+Начальное количество: 0
+Модель: EnergyDrink
+
+Параметры:
+
+SpeedBonus = 10
+Duration = 5
+
+Энергетик:
+
+- Ускоряет игрока на 5 секунд.
+- Создаёт голубой след.
+- Создаёт визуальный эффект.
+- Временно показывает банку в руке.
+- Сбрасывается при окончании времени,
+  поимке или респавне.
+
+Основные настройки:
+
+GlobalUseCooldown = 0.3
+PurchaseCooldown = 0.5
+ShopDistance = 12
+MaxActiveGadgetsPerPlayer = 5
+
+Основные функции:
+
+GetGadget(id)
+GetGadgetBySlot(slot)
+GetDefaultInventory()
+CanAdd(id, currentAmount, addAmount)
+
+Реплицируемые атрибуты:
+
+Gadget_Banana
+Gadget_Alarm
+Gadget_EnergyDrink
+GadgetCooldown_Banana
+GadgetCooldown_Alarm
+GadgetCooldown_EnergyDrink
+IsSlipped
+EnergyEndsAt
+TemporarySpeedBonus
+
+Магазин гаджетов уже создан.
+
+Его нельзя заменять Premium Shop.
+
+Это два разных магазина.
+
+============================================================
+12. ДВЕРИ И УКРЫТИЯ
+============================================================
+
+Серверные скрипты:
+
+ServerScriptService.DoorManager
+ServerScriptService.HidingManager
+
+Клиент:
+
+StarterPlayer.StarterPlayerScripts.StealthController
+
+Двери:
+
+Workspace.Map.NeighborHouse.Doors
+
+Существующие двери:
+
+GarageDoor
+RequiredLockpickLevel = 1
+
+MainDoor
+RequiredLockpickLevel = 2
+
+UpstairsDoor
+RequiredLockpickLevel = 3
+
+Атрибуты дверей:
+
+RequiredLockpickLevel
+IsOpen
+ClosedTransparency
+
+Открытие:
+
+ProximityPrompt.
+E / ButtonX.
+
+Продолжительность:
+
+0.4 + RequiredLockpickLevel * 0.4
+
+Уровень 1: 0.8 секунды.
+Уровень 2: 1.2 секунды.
+Уровень 3: 1.6 секунды.
+
+Двери автоматически закрываются примерно через
+4 секунды, если проход свободен.
+
+Гаражная дверь поднимается вверх.
+
+Обычные двери открываются поворотом на петлях.
+
+При открытии игроком создаётся шум.
+
+Борис может открывать двери самостоятельно.
+
+Используются:
+
+PathfindingModifier
+PassThrough = true
+Label = "NeighborDoor"
+
+Для ограничения доступа игроков используются
+невидимые барьеры:
+
+AccessBarrier_НазваниеДвери
+
+CollisionGroup:
+
+NeighborDoorBarrier
+
+Укрытия:
+
+Workspace.Map.NeighborHouse.HidingSpots
+
+Существуют:
+
+Bush_1 ... Bush_9
+Box_10 ... Box_11
+Wardrobe_12 ... Wardrobe_13
+
+Типы:
+
+Bush
+Box
+Wardrobe
+
+Атрибуты:
+
+HideType
+Occupied
+OccupantUserId
+
+Укрытия работают через HidePrompt.
+
+Дистанция клиента: 7.
+Дистанция сервера: 8.
+Удержание: 0.35 секунды.
+
+Игрок не должен успешно прятаться на глазах
+у Бориса на расстоянии менее 10 studs,
+если Борис видит его.
+
+При укрытии:
+
+IsHidden = true
+IsCrouching = false
+
+Временно скрываются части персонажа,
+переносимая добыча и визуальные эффекты.
+
+Выход:
+
+E / ButtonX.
+RemoteEvent HideToggle.
+
+Приседание:
+
+C / ButtonL3.
+
+RemoteEvent CrouchToggle.
+
+Приседание:
+
+- Уменьшает скорость.
+- Уменьшает шум.
+- Уменьшает дистанцию обнаружения.
+- Изменяет положение камеры.
+- Использует анимацию Motor6D.
+
+Рассчитанная скорость приседания:
+
+math.clamp(baseSpeed * 0.45, 4, 10)
+
+============================================================
+13. ИСКУССТВЕННЫЙ ИНТЕЛЛЕКТ БОРИСА
+============================================================
+
+NPC:
+
+Workspace.Neighbor
+
+Сервер:
+
+ServerScriptService.NeighborAI
+
+Клиентские анимации:
+
+StarterPlayer.StarterPlayerScripts.NeighborAnimations
+
+Реплики:
+
+ServerScriptService.BorisDialogue
+
+Персонаж:
+
+R6
+
+Внешность:
+
+- Лысый.
+- Большой нос.
+- Усы.
+- Большой живот.
+- Сине-белая майка.
+- Шорты.
+- Красные тапочки.
+- Скалка.
+
+Основные объекты:
+
+Humanoid
+HumanoidRootPart
+Torso
+Head
+Head.VisionPoint
+Head.StateGui
+Head.Shout
+Head.Slip
+
+Состояния:
+
+Patrol
+Chase
+Search
+Investigate
+Stunned
+Attack
+
+Дополнительный атрибут:
+
+Angry
+
+Атрибуты NPC:
+
+State
+TargetUserId
+IsStunned
+Angry
+
+Основные параметры последних разработанных версий:
+
+PatrolSpeed = 12
+ChaseSpeed = 18
+AngrySpeed = 21
+SearchSpeed = 14
+InvestigateSpeed = 16
+
+Ускорение после 8 секунд погони.
+
+JumpPower = 45
+
+Дальность обзора: 65 studs.
+При приседании: 39 studs.
+Основной угол обзора: 140 градусов.
+Периферийное зрение: 210 градусов до 22 studs.
+Ближнее обнаружение: 8 studs при наличии видимости.
+
+Интервал проверки AI:
+
+0.15 секунды.
+
+Перерасчёт пути:
+
+Погоня: 0.5 секунды.
+Патруль: около 2 секунд.
+
+PathfindingService:
+
+AgentRadius = 2
+AgentHeight = 5
+AgentCanJump = true
+AgentCanClimb = false
+WaypointSpacing = 3
+
+Сосед должен оставаться под серверным управлением:
+
+HumanoidRootPart:SetNetworkOwner(nil)
+
+Выбор цели учитывает:
+
+- Дистанцию.
+- Видимость.
+- Текущую цель.
+- Количество добычи.
+- Вес добычи.
+- Укрытие.
+- Защиту после поимки.
+
+Зрение через Raycast.
+
+Не должен видеть через стены.
+
+Слух моделируется игровыми событиями.
+Это не доступ к микрофону игрока.
+
+Реакции:
+
+- Шаги.
+- Бег.
+- Прыжки.
+- Приземления.
+- Кража.
+- Падение предмета.
+- Открытие двери.
+- Будильник.
+
+Радиус шагов зависит от скорости и веса.
+
+При приседании шум уменьшается.
+
+Стена ослабляет слышимость.
+
+Поиск источника шума около 5 секунд.
+
+Поиск потерянного игрока около 7 секунд.
+
+При поимке:
+
+- Дистанция менее 5 studs.
+- Проверяется прямая видимость.
+- Cooldown примерно 2 секунды.
+- IsCaught = true.
+- Игрок освобождается из укрытия.
+- Выпадают все переносимые предметы.
+- Запускается клиентский CaughtEffect.
+- Игрок возвращается на личную базу.
+- Срабатывает короткая защита повторной поимки.
+
+Важный момент:
+
+В последней планируемой интеграции поимка должна
+синхронно вызывать DropOnCatch BindableFunction
+до телепортации игрока.
+
+Нужно проверить текущие исходники NeighborAI
+и LootManager.
+
+Нельзя подключать одновременно два NeighborAI.
+
+Юмористические реплики:
+
+"ТОЛЬКО НЕ МОЙ ТРОН!"
+"Я ЕЩЁ СЕРИАЛ НЕ ДОСМОТРЕЛ!"
+"ВКЛЮЧАЮ ТУРБОТАПОЧКИ!"
+
+============================================================
+14. REMOTEEVENTS И СЕРВЕРНЫЕ СОБЫТИЯ
+============================================================
+
+Папка:
+
+ReplicatedStorage.Remotes
+
+СЕРВЕР → КЛИЕНТ:
+
+SellNotification
+
+Аргументы:
+
+total
+soldCount
+
+В Premium-версии дополнительно:
+
+baseSalePrice
+premiumBonus
+premiumPercent
+
+CaughtEffect()
+
+UpdateHUD(table)
+
+ToastNotification(message, kind)
+
+Возможные kind:
+
+Success
+Error
+Max
+Info
+Warning
+
+BuyGadget("OpenShop", shop)
+
+ProductGranted(productId, productName, money)
+
+КЛИЕНТ → СЕРВЕР:
+
+DropLoot()
+
+HideToggle()
+
+CrouchToggle()
+
+BuyUpgrade(upgradeId)
+
+BuyGadget(gadgetId)
+
+UseGadget(gadgetId)
+
+TogglePremiumCosmetic("RainbowTrail")
+
+SelectGarageStyle(styleId)
+
+Клиент не должен передавать:
+
+- Цену товара.
+- Размер денежной награды.
+- Стоимость продажи.
+- Количество начисляемых предметов.
+- Чужой UserId вместо своей личности.
+- Уровень улучшения, который нужно установить.
+
+СЕРВЕРНЫЕ СОБЫТИЯ:
+
+Расположение:
+
+ServerScriptService
+
+Могут создаваться автоматически во время запуска.
+
+PlayerCaught — BindableEvent.
+
+DropOnCatch — BindableFunction.
+
+CanHideFromNeighbor — BindableFunction.
+
+ReleaseHiding — BindableFunction.
+
+StunNeighbor — BindableEvent.
+
+InvestigateNeighbor — BindableEvent.
+
+NeighborNoise — BindableEvent.
+
+TestPremiumReceipt — BindableFunction.
+
+TestPremiumReceipt создаётся только в Studio
+серверным PurchaseService.
+
+Для новых заданий и достижений желательно создать
+отдельную серверную систему событий.
+
+Например:
+
+LootSold
+NeighborSlipped
+PlayerSuccessfullyHid
+QuestProgressChanged
+ExperienceGranted
+
+Награды за игровые действия должны поступать
+от подтверждённых серверных событий.
+
+Нельзя выдавать достижения по клиентскому RemoteEvent
+без серверной проверки.
+
+============================================================
+15. ОСНОВНЫЕ АТРИБУТЫ ИГРОКА
+============================================================
+
+Профиль:
+
+DataLoaded
+PurchasesReady
+
+База:
+
+BaseName
+BaseIndex
+HasBase
+CurrentGarageStyle
+
+Состояние:
+
+IsHidden
+IsCaught
+IsCrouching
+IsSlipped
+HidingSpot
+HidingType
+TemporarySpeedBonus
+
+Добыча:
+
+CarryCount
+CarriedWeight
+CurrentWalkSpeed
+MaxCarry
+CarryPrice
+
+Premium-добыча, которую необходимо подключить:
+
+CarryBasePrice
+CarryPremiumBonus
+PremiumSalePercent
+
+Гаджеты:
+
+Gadget_Banana
+Gadget_Alarm
+Gadget_EnergyDrink
+
+GadgetCooldown_Banana
+GadgetCooldown_Alarm
+GadgetCooldown_EnergyDrink
+
+EnergyEndsAt
+
+Premium:
+
+Premium_VIP
+Premium_ExtraMoney
+Premium_BigBackpack
+Premium_RainbowTrail
+Premium_CustomGarage
+
+PremiumChecked_VIP
+PremiumChecked_ExtraMoney
+PremiumChecked_BigBackpack
+PremiumChecked_RainbowTrail
+PremiumChecked_CustomGarage
+
+PremiumError_VIP
+PremiumError_ExtraMoney
+PremiumError_BigBackpack
+PremiumError_RainbowTrail
+PremiumError_CustomGarage
+
+PremiumReady
+RainbowTrailEnabled
+
+Резерв покупок:
+
+Reserve_Money
+Reserve_Banana
+Reserve_Alarm
+Reserve_EnergyDrink
+
+HUD:
+
+HUD_Ready
+HUD_Money
+HUD_Stolen
+HUD_Speed
+HUD_Strength
+HUD_Capacity
+HUD_Lockpick
+HUD_Max_Speed
+HUD_Max_Strength
+HUD_Max_Capacity
+HUD_Max_Lockpick
+HUD_MaxCarry
+HUD_BaseSpeed
+HUD_StrengthBonus
+
+Клиентские интерфейсы:
+
+MainMenuOpen
+CrazyMenuCompleted
+PremiumShopOpen
+GarageStyleMenuOpen
+
+Планируемый атрибут:
+
+RewardsMenuOpen
+
+Настройки звука:
+
+MusicEnabled
+EffectsEnabled
+MusicVolume
+EffectsVolume
+
+============================================================
+16. ИНТЕРФЕЙС ИГРОКА
+============================================================
+
+Основной интерфейс:
+
+StarterGui.MainHUD
+
+Основные LocalScript:
+
+HUDController
+GadgetController
+ToastController
+CaughtEffect
+SellEffect
+
+Экранные интерфейсы создаются программно.
+
+Во время игры в PlayerGui появляются:
+
+CrazyNeighborHUD
+GadgetInterface
+StealthInterface
+ToastNotifications
+CaughtScreen
+CrazyMainMenu
+PremiumShopInterface
+GarageStyleInterface
+PremiumPurchaseEffects
+PremiumReserveInterface — если установлен соответствующий скрипт.
+
+Основной HUD:
+
+- Баланс игрока.
+- Анимация изменения денег.
+- Количество украденных предметов.
+- Панель улучшений.
+- Полосы прогресса.
+- Панель переносимых предметов.
+- Стоимость добычи.
+- Вес.
+- Штраф скорости.
+- Кнопка выбрасывания.
+- Индикатор опасности.
+- Индикатор погони.
+
+Основная цветовая палитра:
+
+Background = RGB(18,24,40)
+Panel = RGB(30,40,62)
+Card = RGB(40,51,76)
+Border = RGB(81,102,142)
+Green = RGB(65,244,142)
+Red = RGB(255,79,88)
+Yellow = RGB(255,213,67)
+Orange = RGB(255,149,59)
+Blue = RGB(74,197,255)
+Purple = RGB(201,112,255)
+Pink = RGB(255,104,196)
+
+Шрифты:
+
+GothamBold
+GothamBlack
+
+Рекомендуемый стиль:
+
+- Скруглённые панели.
+- Тёмный фон.
+- Яркие акцентные цвета.
+- Тонкие цветные обводки.
+- UIGradient.
+- UIScale.
+- TweenService.
+- Читаемый текст.
+- Адаптация под мобильные устройства.
+- ViewportFrame для 3D-моделей.
+
+DisplayOrder существующих интерфейсов:
+
+MainHUD = 10
+CrazyNeighborHUD = 15
+PremiumReserveInterface = 25
+StealthInterface = 26
+GadgetInterface = 30
+PremiumShopInterface = 45
+GarageStyleInterface = 48
+ToastNotifications = 60
+CaughtScreen = 100
+PremiumPurchaseEffects = 120
+CrazyMainMenu = 200
+
+GadgetInterface:
+
+GadgetHotbar
+GadgetShop
+ShopOverlay
+EnergyPanel
+
+GadgetHotbar:
+
+Три слота.
+Клавиши 1, 2, 3.
+Количество предметов.
+3D-модели.
+Cooldown.
+
+Главное меню:
+
+CrazyMainMenu
+
+Кнопки:
+
+ИГРАТЬ
+КАК ИГРАТЬ
+НАСТРОЙКИ
+
+Главное меню использует специальную камеру.
+
+CameraType = Scriptable.
+FOV примерно 62.
+
+Во время главного меню большинство игровых GUI
+скрываются.
+
+Новые интерфейсы должны учитывать:
+
+MainMenuOpen
+PremiumShopOpen
+GarageStyleMenuOpen
+RewardsMenuOpen
+GadgetShop.Visible
+IsCaught
+IsHidden
+
+Не использовать неподдерживаемые символы Unicode,
+если Roblox вместо них показывает квадраты.
+
+Одна из существующих проблем:
+иконка скорости отображалась квадратом.
+
+Необходимо заменить её графическим элементом
+из Frames или подходящей иконкой.
+
+============================================================
+17. ВИЗУАЛЬНОЕ ОФОРМЛЕНИЕ ГАРАЖЕЙ
+============================================================
+
+Используется:
+
+StarterPlayer.StarterPlayerScripts.GarageVisuals
+
+Версия:
+
+GarageVisuals V3
+
+Полностью заменена на этапе 11.7.
+
+Визуальный результат пользователю понравился.
+
+Система:
+
+- Локально скрывает старые поверхности площадок.
+- Создаёт новые круглые площадки.
+- Тёмный центр.
+- Неоновый цветной ободок.
+- Тонкие акценты.
+- Современные BillboardGui.
+- Динамическое отображение уровня и цены.
+- Зелёная стоимость при достаточном балансе.
+- Красная стоимость при недостаточном балансе.
+- Золотой MAX.
+
+Названия объектов:
+
+GaragePadVisualV3
+GarageCardV3
+GlowRing
+InnerAccent
+DarkCenter
+
+Названия улучшений:
+
+СКОРОСТЬ
+СИЛА
+РЮКЗАК
+ОТМЫЧКА
+
+Зоны:
+
+SELL — ПРОДАТЬ ДОБЫЧУ.
+SHOP — МАГАЗИН ГАДЖЕТОВ.
+
+Новые визуальные объекты локальные.
+
+Они не должны менять серверные хитбоксы.
+
+Известные визуальные замечания:
+
+- Карточки иногда перекрывают титул VIP.
+- Кнопка Premium может перекрывать угол SELL.
+- Гараж пока выглядит немного пустым.
+- Нужна дальнейшая детализация.
+
+Не заменять текущую версию GarageVisuals
+без ознакомления с действующим исходником.
+
+============================================================
+18. ГЛАВНОЕ МЕНЮ И ЗВУКИ
+============================================================
+
+MainMenuController:
+
+- Создаёт главное меню.
+- Управляет камерой.
+- Отключает управление во время меню.
+- Показывает инструкции.
+- Показывает настройки.
+- Обрабатывает кнопку ИГРАТЬ.
+- Проверяет DataLoaded перед входом.
+
+AudioController:
+
+Управляет состояниями фоновой музыки:
+
+Menu
+Safe
+Stealth
+Chase
+Angry
+
+Планируемые атрибуты SoundService:
+
+CrazyMusic_Menu
+CrazyMusic_Safe
+CrazyMusic_Stealth
+CrazyMusic_Chase
+CrazyMusic_Angry
+
+Музыкальные ID ещё не подобраны.
+
+Необходимо использовать собственные аудиофайлы
+или разрешённые для использования в проекте ресурсы.
+
+В проекте есть звуковые эффекты:
+
+- Поимки.
+- Получения денег.
+- Будильника.
+- Падения.
+- Оглушения.
+- Покупки.
+
+Настройки громкости пока могут сохраняться
+только на одну игровую сессию.
+
+VisualEffects:
+
+- Эффекты продажи.
+- Монетки.
+- Искры предметов.
+- Эффекты редкости.
+- Эффекты открытия дверей.
+- Эффекты улучшений.
+- Звёздочки при оглушении Бориса.
+
+============================================================
+19. ДОНАТ И МОНЕТИЗАЦИЯ
+============================================================
+
+Пользователь хочет красивый полноценный донат-магазин.
+
+Реальные ID уже созданы пользователем.
+
+НЕ ЗАПРАШИВАТЬ ИХ ПОВТОРНО.
+
+GAME PASS:
+
+VIP Thief
+
+Key: VIP
+ID: 2129499409
+Плановая цена: 199 Robux
+
+Преимущества:
+
+- +15% к продаже добычи.
+- Золотая корона.
+- Золотой гараж.
+- Золотой ник.
+- Титул VIP THIEF.
+- Специальное оформление баланса.
+
+Extra Money
+
+Key: ExtraMoney
+ID: 2132357286
+Плановая цена: 149 Robux
+
+Преимущества:
+
+- +25% к продаже добычи.
+- Складывается с VIP.
+
+Big Backpack
+
+Key: BigBackpack
+ID: 2131451423
+Плановая цена: 129 Robux
+
+Преимущества:
+
+- Дополнительный четвёртый слот.
+- Работает только после полной прокачки Capacity.
+
+Rainbow Trail
+
+Key: RainbowTrail
+ID: 2128881359
+Плановая цена: 49 Robux
+
+Преимущества:
+
+- Радужный след.
+- Возможность отключения.
+
+Custom Garage
+
+Key: CustomGarage
+ID: 2129499410
+Плановая цена: 79 Robux
+
+Преимущества:
+
+- Выбор дополнительных стилей гаража.
+- Сохранение выбранного дизайна.
+
+DEVELOPER PRODUCTS:
+
+Small Cash
+
+Key: SmallCash
+ID: 3749077298
+Плановая цена: 9 Robux
+Награда: 500 игровых денег.
+
+Medium Cash
+
+Key: MediumCash
+ID: 3749077431
+Плановая цена: 39 Robux
+Награда: 3500 игровых денег.
+
+Big Cash
+
+Key: BigCash
+ID: 3749077553
+Плановая цена: 99 Robux
+Награда: 12000 игровых денег.
+
+Troll Pack
+
+Key: TrollPack
+ID: 3749077708
+Плановая цена: 19 Robux
+
+Награда:
+
+Banana = 5
+Alarm = 2
+EnergyDrink = 1
+
+Все указанные цены являются плановыми.
+
+Магазин должен получать фактическую цену
+через MarketplaceService.
+
+Не показывать выдуманные скидки или несуществующую
+ограниченность предложения.
+
+Донат не должен быть обязательным для прохождения
+основного бесплатного контента.
+
+============================================================
+20. СКРИПТЫ СИСТЕМЫ PREMIUM
+============================================================
+
+PremiumConfig:
+
+ReplicatedStorage.Modules.PremiumConfig
+
+Содержит:
+
+Config.Passes
+Config.Products
+Config.Categories
+
+Категории:
+
+ГЛАВНАЯ
+ПРОПУСКИ
+ДЕНЬГИ
+НАБОРЫ
+СТИЛЬ
+
+Стандартные функции:
+
+Config.GetItem(key)
+
+Возвращает:
+
+item, "Pass"
+или
+item, "Product"
+
+Config.GetPassById(id)
+
+Возвращает:
+
+key, item
+
+Config.GetProductById(id)
+
+Возвращает:
+
+key, item
+
+PremiumManager:
+
+ServerScriptService.PremiumManager
+
+Проверяет владение пропусками:
+
+MarketplaceService:UserOwnsGamePassAsync()
+
+Использует повторные попытки при ошибках.
+
+Устанавливает серверные атрибуты владения пропусками.
+
+Обрабатывает:
+
+MarketplaceService.PromptGamePassPurchaseFinished
+
+Хранит собственную серверную таблицу Owned.
+
+Проверяет право переключения RainbowTrail.
+
+PremiumCosmetics:
+
+Создаёт радужные Trail.
+
+Основные названия:
+
+PremiumRainbowMain
+PremiumRainbowDetail
+
+След выключается при скрытии персонажа и поимке.
+
+VIPCharacterManager:
+
+Создаёт:
+
+Character.VIPCrown
+
+Head.VIPNameTag
+
+Корона состоит из золотых сегментов,
+шипов и декоративных камней.
+
+Над головой отображается:
+
+VIP THIEF
+DisplayName игрока
+
+При переносе добычи титул должен скрываться,
+чтобы не мешать предметам.
+
+При укрытии визуальные элементы скрываются.
+
+GarageStyleManager:
+
+Серверная проверка выбранного стиля.
+
+RemoteEvent:
+
+SelectGarageStyle(styleId)
+
+Проверки:
+
+- Корректный тип styleId.
+- Ограничение длины.
+- Загрузка профиля.
+- Владение базой.
+- Владение нужным пропуском.
+- Cooldown.
+
+Стиль хранится в:
+
+ServerStorage.PlayerData.USER_ID
+
+Атрибут GarageStyle.
+
+При значении Auto:
+
+VIP-владелец → Golden.
+Обычный игрок → Classic.
+
+PremiumGarageVisuals:
+
+Локально отображает оформление всех гаражей.
+
+GarageStyleController:
+
+Окно выбора стилей.
+
+Использует:
+
+GarageStyleMenuOpen
+
+Экран:
+
+GarageStyleInterface
+
+Стили:
+
+Classic — бесплатный.
+Midnight — CustomGarage.
+Cyber — CustomGarage.
+Toxic — CustomGarage.
+Cherry — CustomGarage.
+Inferno — CustomGarage.
+Royal — CustomGarage.
+Ice — CustomGarage.
+Golden — VIP.
+Rainbow — CustomGarage.
+
+PremiumShopController:
+
+Главный клиентский магазин.
+
+Создаёт:
+
+PremiumShopInterface
+
+Основная структура:
+
+OpenPremiumShop
+PremiumWindow
+PremiumWindow.Products
+Card_VIP
+Card_RainbowTrail
+Card_TrollPack
+и другие Card_КлючТовара.
+
+Внутри карточек:
+
+ProductIcon
+Название
+Описание
+Стоимость
+Badge
+Кнопка покупки
+
+Окно примерно:
+
+900 x 630
+
+Три карточки в строке.
+
+Кнопка входа в магазин:
+
+Фиолетовая с голубым ромбом.
+Размер около 190 x 70.
+Анимации блика.
+
+Используется Blur:
+
+Lighting.CrazyPremiumBlur
+
+Состояние:
+
+player:SetAttribute("PremiumShopOpen", true/false)
+
+При обновлении PremiumShopController сохранить:
+
+- Названия объектов.
+- Совместимость с 3D-моделями.
+- Совместимость с PremiumShopEffects.
+- Совместимость с GarageStyleController.
+- Категории.
+- Цвета карточек.
+- Адаптацию под телефон.
+- Существующий дизайн.
+
+PremiumPreviewController:
+
+Создаёт 3D-превью товаров.
+
+Использует:
+
+ReplicatedStorage.PremiumModels
+
+ViewportFrame
+WorldModel
+Camera
+
+Модели:
+
+VIP
+ExtraMoney
+BigBackpack
+RainbowTrail
+CustomGarage
+SmallCash
+MediumCash
+BigCash
+TrollPack
+
+Всего 9 моделей.
+
+Модели вращаются и слегка покачиваются.
+
+Частота обновления:
+
+Около 30 FPS на ПК.
+Около 20 FPS на телефоне.
+
+Обновления выполняются только для видимых карточек
+открытого магазина.
+
+PremiumShopEffects:
+
+Анимации карточек.
+
+Золотая обводка VIP.
+Радужная обводка Rainbow Trail.
+Эффекты наведения.
+
+PremiumPurchaseEffects:
+
+Установлен.
+
+Слушает RemoteEvent ProductGranted.
+
+Создаёт анимацию:
+
+ПОКУПКА ПОЛУЧЕНА!
+
+Отображает название покупки и награду.
+
+Использует конфетти и звуковые эффекты.
+
+PremiumReserveController:
+
+Был подготовлен для отображения резервных гаджетов.
+
+Установку нужно подтвердить у пользователя.
+
+Резервная панель должна появляться только
+при наличии предметов сверх основного лимита.
+
+============================================================
+21. PURCHASESERVICE И ОБРАБОТКА ЧЕКОВ
+============================================================
+
+ВАЖНЫЙ РАЗДЕЛ.
+
+Путь:
+
+ServerScriptService.PurchaseService
+
+Тип:
+
+ModuleScript
+
+Текущая версия:
+
+PurchaseService V1.
+
+Этот модуль уже был создан.
+
+Он подключается через DataManager V2.
+
+PurchaseService содержит серверную таблицу PRODUCTS
+со всеми четырьмя настоящими ProductId.
+
+Существующие функции:
+
+Service.Validate(data)
+
+Service.Attach(player, profile, data)
+
+Service.Snapshot(profile)
+
+Service.Merge(oldData, snapshot)
+
+Service.Saved(profile, snapshot)
+
+Service.Start(profileTable, dataStore, isClosing)
+
+Подключение в DataManager:
+
+local PurchaseService = require(purchaseModule)
+
+PurchaseService.Start(
+    profiles,
+    Store,
+    function()
+        return closing
+    end
+)
+
+Серверный обработчик:
+
+MarketplaceService.ProcessReceipt = process
+
+ВАЖНО:
+
+В игре должен существовать ровно один обработчик
+MarketplaceService.ProcessReceipt.
+
+Не создавать второй скрипт для выдачи покупок.
+
+Не выдавать награды через:
+
+PromptProductPurchaseFinished
+
+Это событие может использоваться только для клиентского
+закрытия состояния ожидания окна покупки.
+
+Реальная выдача Developer Products выполняется
+только через ProcessReceipt.
+
+Алгоритм PurchaseService:
+
+1. Проверяется ProductId.
+
+2. Проверяется PurchaseId.
+
+3. Проверяется PlayerId.
+
+4. Проверяется наличие загруженного профиля.
+
+5. Проверяется состояние закрытия сервера.
+
+6. Ожидается освобождение profile.Saving.
+
+7. Сервер выполняет UpdateAsync по существующему
+   ключу профиля.
+
+8. Проверяется Session.Token.
+
+9. Проверяется история Receipts.
+
+10. Новый чек записывается в постоянную очередь Inbox.
+
+11. Подтверждённая покупка переносится в резерв
+    серверного профиля.
+
+12. Из резерва деньги и гаджеты перемещаются
+    в доступное место инвентаря.
+
+13. AppliedPurchases защищает от повторной выдачи
+    одного чека в пределах текущей сессии.
+
+14. Планируется ускоренное сохранение через 3 секунды.
+
+15. DataManager сохраняет баланс и одновременно
+    переносит чек из Inbox в Receipts.
+
+16. При аварийном закрытии покупка из Inbox должна
+    восстанавливаться при следующей загрузке.
+
+Результаты:
+
+Enum.ProductPurchaseDecision.PurchaseGranted
+
+или
+
+Enum.ProductPurchaseDecision.NotProcessedYet
+
+При ошибке сохранения нельзя просто подтверждать
+несохранённую награду.
+
+Постоянная очередь используется для восстановления.
+
+Структура PurchaseData:
+
+Receipts = {
+    [purchaseId] = productId
+}
+
+Inbox = {
+    [purchaseId] = productId
+}
+
+Reserve = {
+    Money = 0,
+    Banana = 0,
+    Alarm = 0,
+    EnergyDrink = 0
+}
+
+Пример переполнения:
+
+Игрок имеет 18 бананов.
+
+Максимум: 20.
+
+Купил Troll Pack с 5 бананами.
+
+Основной инвентарь становится 20.
+
+Оставшиеся 3 банана сохраняются в резерве.
+
+После расходования бананов резерв автоматически
+пополняет инвентарь до максимума.
+
+Важные ограничения и будущие проверки:
+
+- Проверить дубликат чека после перезахода.
+- Проверить переполненный инвентарь.
+- Проверить конкурентные покупки.
+- Проверить закрытие сервера во время покупки.
+- Проверить сбои DataStore.
+- Следить за размером истории Receipts.
+- Не удалять историю чеков произвольно.
+- Не смешивать обычные игровые награды с фальшивыми
+  Robux-чеками.
+
+Тестовый BindableFunction:
+
+ServerScriptService.TestPremiumReceipt
+
+Создаётся только в Studio.
+
+Вызов:
+
+test:Invoke(player, productId, testId)
+
+testId — произвольный уникальный строковый идентификатор.
+
+При повторе одного и того же testId награда
+не должна начисляться второй раз.
+
+Новый testId создаёт новую настоящую тестовую награду
+в Studio-профиле.
+
+Сам тест не списывает Robux.
+
+Серверный RemoteEvent:
+
+ReplicatedStorage.Remotes.ProductGranted
+
+Его создаёт PurchaseService при require.
+
+Не нужно создавать его вручную для устранения
+предупреждения Infinite yield.
+
+============================================================
+22. ИСТОРИЯ ИСПРАВЛЕННОЙ ОШИБКИ
+============================================================
+
+Ранее возникали ошибки:
+
+TestPremiumReceipt отсутствует
+
+Infinite yield possible on
+ReplicatedStorage.Remotes:WaitForChild("ProductGranted")
+
+Причина:
+
+Автоматический установщик создал PurchaseService,
+но не подключил его в старом DataManager.
+
+Диагностика показала:
+
+DataManager включён: true
+Обновление 11.8: false
+Подключение модуля: false
+Запуск модуля: false
+Сохранение гаража: false
+PurchaseService: ModuleScript
+Создание ProductGranted: true
+Создание TestPremiumReceipt: true
+Обработка чеков: true
+
+Решение:
+
+Пользователь прислал исходники DataManager
+и PurchaseService.
+
+DataManager был полностью переписан в V2.
+
+PurchaseService оставлен существующим.
+
+После установки пользователь сообщил:
+
+"всё чётко ошибок нету погнали дальше"
+
+Повторная диагностика подтвердила наличие:
+
+- DataManager V2.
+- PurchaseService.Start.
+- PurchaseService.Attach.
+- PurchaseService.Merge.
+- Сохранения гаража.
+- Одного обработчика ProcessReceipt.
+
+Подробный Output всех тестовых покупок после
+перезахода ещё не был предоставлен.
+
+Считать серверную интеграцию установленной,
+но не полностью проверенной для реальных продаж.
+
+============================================================
+23. ТЕКУЩИЙ ЭТАП РАЗРАБОТКИ
+============================================================
+
+ТЕКУЩИЙ ЭТАП:
+
+11.9 — Полное восстановление Premium-функций.
+
+ПРЕДЫДУЩАЯ ДИАГНОСТИКА:
+
+27 найденных признаков.
+20 отсутствующих признаков.
+
+Дата и время в Output:
+
+02:55:23
+
+Результаты диагностики:
+
+DATAMANAGER V2:
+
+[OK] DataManager V2
+[OK] Подключение PurchaseService
+[OK] Сохранение стиля гаража
+[OK] Сохранение покупок
+[OK] Восстановление покупок
+
+DEVELOPER PRODUCTS:
+
+[OK] ProcessReceipt
+[OK] Small Cash
+[OK] Medium Cash
+[OK] Big Cash
+[OK] Troll Pack
+[OK] Резервный инвентарь
+[OK] История покупок
+[OK] Ровно один обработчик ProcessReceipt
+
+PREMIUM CONFIG:
+
+[НЕ НАЙДЕНО] Обновление 11.5
+[НЕ НАЙДЕНО] Обновление 11.6
+[НЕ НАЙДЕНО] Обновление 11.8
+[НЕ НАЙДЕНО] PremiumProductsLive
+
+PREMIUM SHOP:
+
+[OK] PremiumShopController
+[OK] Покупка Game Pass
+[НЕ НАЙДЕНО] PromptProductPurchase
+[НЕ НАЙДЕНО] PromptProductPurchaseFinished
+[НЕ НАЙДЕНО] Кнопка настройки гаража
+[НЕ НАЙДЕНО] GarageStyleMenuOpen
+[OK] 3D-превью
+[OK] Эффекты карточек
+
+LOOTMANAGER:
+
+[НЕ НАЙДЕНО] calculatePremiumSale
+[НЕ НАЙДЕНО] Premium_VIP
+[НЕ НАЙДЕНО] Premium_ExtraMoney
+[НЕ НАЙДЕНО] getPremiumCarry
+[НЕ НАЙДЕНО] Premium_BigBackpack
+[НЕ НАЙДЕНО] PremiumSalePercent
+[ПРОБЛЕМА] Тестовая разблокировка не подтверждена
+как отключённая.
+
+HUD:
+
+[OK] HUDController
+[НЕ НАЙДЕНО] VIP баланс
+[НЕ НАЙДЕНО] Отображение бонуса продажи
+[НЕ НАЙДЕНО] Итоговая стоимость с бонусом
+[НЕ НАЙДЕНО] Четвёртый слот
+[НЕ НАЙДЕНО] Скрытие HUD при PremiumShopOpen
+
+ГАРАЖИ:
+
+[OK] GarageStyleManager
+[OK] GarageStyleController
+[OK] PremiumGarageVisuals
+[OK] VIPCharacterManager
+[OK] PremiumCosmetics
+
+АНИМАЦИИ ПОКУПОК:
+
+[OK] PremiumPurchaseEffects
+[OK] ProductGranted
+[OK] Окно получения покупки
+
+PremiumProductsLive = false
+
+ВАЖНО:
+
+Проверка была текстовой и не является полноценным
+тестированием выполнения скриптов.
+
+После диагностики пользователь прислал PremiumConfig,
+который, вопреки результату проверки, уже содержал
+маркеры обновлений 11.5, 11.6 и 11.8.
+
+Возможные причины:
+
+- Другая версия исходника.
+- Дубликат объекта.
+- Изменения в открытой вкладке Studio.
+- Различие между сохранённым Source и редактором.
+
+Необходимо при необходимости проверять:
+
+ScriptEditorService:GetEditorSource(object)
+
+и
+
+object.Source
+
+Не доверять исключительно маркерам в комментариях.
+
+============================================================
+24. ЭТАП 11.9.1 — PREMIUMCONFIG V2
+============================================================
+
+Статус:
+
+Полный новый скрипт был выдан пользователю.
+
+Установка и результаты теста ещё не подтверждены.
+
+Путь:
+
+ReplicatedStorage.Modules.PremiumConfig
+
+В последней выданной версии:
+
+Config.Version = 2
+
+Маркер:
+
+CRAZY_NEIGHBOR_PREMIUM_11_9_1
+
+Настройки:
+
+Config.Settings = {
+
+    MaxSaleBonusPercent = 40,
+
+    MaxPremiumCapacity = 4,
+
+    RequireMaxCapacity = true,
+
+    PurchaseCooldown = 1,
+
+    ProductInfoAttempts = 3,
+
+    PurchaseNotificationDuration = 3.5,
+
+    CardAnimations = true,
+
+    Enable3DPreview = true,
+
+    DebugInStudio = true,
+
+}
+
+Добавленные функции:
+
+Config.AreProductsAvailable()
+
+Config.ArePassPurchasesAvailable()
+
+Config.GetItem(key)
+
+Config.GetPassById(id)
+
+Config.GetProductById(id)
+
+Config.GetCategory(name)
+
+Config.CanPromptPurchase(key)
+
+Config.HasPass(player, key)
+
+Config.CalculateSalePercent(
+    hasVIP,
+    hasExtraMoney
+)
+
+Config.GetSalePercent(player)
+
+Config.CalculateSaleAmount(
+    basePrice,
+    percent
+)
+
+Config.CalculateSale(
+    player,
+    basePrice
+)
+
+Возвращает:
+
+total, bonus, percent
+
+Config.CalculateCapacity(
+    normalCapacity,
+    capacityLevel,
+    maxCapacityLevel,
+    hasBigBackpack
+)
+
+Config.GetMaxCarry(
+    player,
+    normalCapacity,
+    capacityLevel,
+    maxCapacityLevel
+)
+
+Config.CanCustomizeGarage(player)
+
+Config.GetOwnedAction(key)
+
+Также:
+
+Config.PassCount = 5
+Config.ProductCount = 4
+
+Дополнительные поля товаров:
+
+ModelName
+OwnedAction
+OwnedText
+Benefits
+BonusPercent
+RewardType
+RewardText
+
+Действия купленных пропусков:
+
+VIP:
+OwnedAction = "GarageStyle"
+
+CustomGarage:
+OwnedAction = "GarageStyle"
+
+RainbowTrail:
+OwnedAction = "ToggleRainbow"
+
+ExtraMoney:
+OwnedAction = "None"
+
+BigBackpack:
+OwnedAction = "None"
+
+Денежные бонусы:
+
+VIP = 15%
+ExtraMoney = 25%
+
+Суммарно максимум 40%.
+
+Формула:
+
+bonus = math.floor(
+    (basePrice * percent + 50) / 100
+)
+
+total = basePrice + bonus
+
+Бонус рассчитывается один раз от полной продажи.
+
+Дополнительный слот:
+
+Capacity level 1:
+Обычный = 1
+Premium = 1
+
+Capacity level 2:
+Обычный = 2
+Premium = 2
+
+Capacity level 3:
+Обычный = 3
+Premium = 4
+
+Переключатели в ReplicatedStorage:
+
+PremiumProductsLive = false
+
+PremiumPassesLive = false
+
+В Studio разрешены тестовые кнопки покупок.
+
+В опубликованной игре кнопки должны учитывать эти
+переключатели через Config.CanPromptPurchase.
+
+Флаг PremiumPassesLive новый.
+
+Существующий старый PremiumShopController
+может пока его не учитывать.
+
+Эти переключатели управляют интерфейсом игры,
+но не заменяют настройки продаж Creator Dashboard.
+
+Нельзя считать реальные продажи выключенными
+исключительно по значению клиентского переключателя.
+
+Уже приобретённые пропуски должны продолжать работать
+даже при отключении кнопок продажи.
+
+============================================================
+25. СЛЕДУЮЩЕЕ ДЕЙСТВИЕ — ЭТАП 11.9.2
+============================================================
+
+ЭТО ТОЧКА ПРОДОЛЖЕНИЯ ПРОЕКТА.
+
+Сначала уточнить, установлен ли PremiumConfig V2.
+
+Если установлен, попросить у пользователя текущий
+полный исходник:
+
+StarterPlayer
+└── StarterPlayerScripts
+    └── PremiumShopController
+
+Тип:
+
+LocalScript
+
+Не пересоздавать магазин с нуля без изучения исходника.
+
+Нужно подготовить PremiumShopController V2.
+
+Требования:
+
+1. Сохранить существующий визуальный дизайн.
+
+2. Сохранить совместимость с 3D-превью.
+
+3. Сохранить все названия необходимых элементов GUI.
+
+4. Подключить PremiumConfig V2.
+
+5. Настроить покупку Game Pass через:
+
+MarketplaceService:PromptGamePassPurchase(
+    player,
+    item.Id
+)
+
+6. Настроить покупку Developer Products через:
+
+MarketplaceService:PromptProductPurchase(
+    player,
+    item.Id
+)
+
+7. Получать настоящую информацию о товарах:
+
+MarketplaceService:GetProductInfoAsync(
+    item.Id,
+    Enum.InfoType.GamePass
+)
+
+или
+
+MarketplaceService:GetProductInfoAsync(
+    item.Id,
+    Enum.InfoType.Product
+)
+
+8. Использовать актуальные цены PriceInRobux.
+
+9. Проверять доступность покупки.
+
+10. Проверять DataLoaded и готовность необходимых
+    серверных систем.
+
+11. Отключать повторное нажатие кнопки во время
+    открытия окна покупки.
+
+12. Обрабатывать отмену покупки.
+
+13. Корректно сбрасывать busy/currentPrompt.
+
+14. Не выдавать покупки на клиенте.
+
+15. Подключить:
+
+MarketplaceService.PromptProductPurchaseFinished
+
+только для снятия клиентской блокировки.
+
+16. Для приобретённых VIP и CustomGarage показывать:
+
+НАСТРОИТЬ ГАРАЖ
+
+17. При нажатии:
+
+player:SetAttribute(
+    "GarageStyleMenuOpen",
+    true
+)
+
+18. Для приобретённого RainbowTrail показывать:
+
+ВКЛЮЧИТЬ
+или
+ВЫКЛЮЧИТЬ
+
+19. Использовать существующий RemoteEvent:
+
+TogglePremiumCosmetic:FireServer("RainbowTrail")
+
+20. Для остальных приобретённых пропусков:
+
+КУПЛЕНО
+
+21. Сохранять состояние:
+
+PremiumShopOpen
+
+22. Скрывать кнопку магазина, если:
+
+- Открыто главное меню.
+- Игрок пойман.
+- Игрок скрыт.
+- Игрок несёт добычу.
+- Открыт магазин гаджетов.
+- Открыто меню наград.
+
+23. Поддерживать:
+
+X
+Escape
+ButtonB
+
+24. Сохранять масштабирование под телефоны.
+
+25. Исправить наложение кнопки Premium на SELL.
+
+26. Добавить понятное отображение состояния ожидания
+    загрузки цены и открытия окна Roblox.
+
+27. Не подключать второй ProcessReceipt.
+
+Вернуть пользователю новый скрипт полностью.
+
+============================================================
+26. ЭТАП 11.9.3 — LOOTMANAGER V3
+============================================================
+
+После PremiumShopController запросить исходник:
+
+ServerScriptService.LootManager
+
+Тип:
+
+Script
+
+Полностью обновить, не удаляя существующие механики.
+
+Добавить:
+
+local PremiumConfig = require(
+    Modules:WaitForChild("PremiumConfig")
+)
+
+Денежный расчёт:
+
+local total, bonus, percent =
+    PremiumConfig.CalculateSale(
+        player,
+        basePrice
+    )
+
+Дополнительная вместимость:
+
+local maxCarry = PremiumConfig.GetMaxCarry(
+    player,
+    normalCapacity,
+    capacityLevel,
+    maxCapacityLevel
+)
+
+Проверять владение пропусками на сервере.
+
+Не доверять локальным клиентским атрибутам.
+
+Применить бонус строго один раз на сервере
+к полной стоимости продажи.
+
+Примеры при базовой стоимости 1000:
+
+Обычный игрок = 1000
+VIP = 1150
+ExtraMoney = 1250
+VIP + ExtraMoney = 1400
+
+Пример полной продажи:
+
+GoldenToilet = 1000
+SecretSuitcase = 1500
+GamingPC = 550
+ElectricGuitar = 210
+
+Базовая стоимость = 3260
+Бонус 40% = 1304
+Итого = 4564
+
+Установить атрибуты:
+
+CarryBasePrice
+CarryPremiumBonus
+PremiumSalePercent
+CarryPrice
+MaxCarry
+
+Обновить UpdateHUD:
+
+{
+    Money = ...,
+    Items = ...,
+    TotalPrice = ...,
+    BasePrice = ...,
+    PremiumBonus = ...,
+    PremiumPercent = ...,
+    TotalWeight = ...,
+    CarryCount = ...,
+    MaxCarry = ...,
+    WalkSpeed = ...,
+    IsCrouching = ...,
+    IsHidden = ...,
+}
+
+Обновить SellNotification.
+
+Проверить:
+
+- Приседание.
+- Укрытия.
+- Оглушение.
+- DropOnCatch.
+- Продажу.
+- Выпадение на 15 секунд.
+- Повторное появление.
+- Ограничение по отмычке.
+- Тестовую разблокировку.
+- Реакцию на изменение Premium-атрибутов.
+- Соблюдение максимального баланса.
+- Состояние профиля перед продажей.
+- Готовность проверки пропусков.
+
+Желательно сразу подготовить серверное событие
+успешной продажи для будущих заданий и опыта.
+
+Передавать подтверждённые:
+
+- player;
+- список ID проданных предметов;
+- количество;
+- базовую стоимость;
+- итоговую стоимость.
+
+Не определять совершённую продажу только
+через Money.Changed.
+
+============================================================
+27. ЭТАП 11.9.4 — HUDCONTROLLER V2
+============================================================
+
+После LootManager запросить:
+
+StarterGui.MainHUD.HUDController
+
+Тип:
+
+LocalScript
+
+Обновить существующий интерфейс.
+
+Добавить:
+
+- VIP БАЛАНС.
+- Золотую рамку VIP.
+- VIP Badge.
+- Отображение бонуса продажи.
+- Отображение процента продажи.
+- Четвёртый слот добычи.
+- Базовую стоимость.
+- Денежный бонус.
+- Финальную стоимость.
+- Поддержку MaxCarry.
+- Скрытие HUD при PremiumShopOpen.
+- Скрытие HUD при MainMenuOpen.
+- Скрытие HUD при RewardsMenuOpen.
+- Совместимость с магазином гаджетов.
+- Исправление иконки скорости.
+- Поддержку телефонов.
+
+Пример панели:
+
+VIP БАЛАНС
+$29,745
+БОНУС ПРОДАЖИ +40%
+УКРАДЕНО 2
+
+Пример панели добычи:
+
+ДОБЫЧА 4/4
+
+Золотой унитаз      $1,000
+Секретный чемодан   $1,500
+Игровой компьютер     $550
+Электрогитара         $210
+
+Стоимость           $3,260
+Бонус +40%         +$1,304
+
+ИТОГО               $4,564
+
+G — ВЫБРОСИТЬ
+
+Сохранить существующую панель опасности и анимации.
+
+============================================================
+28. ЭТАП 11.10 — ФИНАЛЬНЫЕ ТЕСТЫ PREMIUM
+============================================================
+
+Перед переходом к следующей крупной системе проверить:
+
+1. Все девять карточек товаров.
+
+2. Все актуальные цены.
+
+3. Покупку Game Pass.
+
+4. Покупку каждого Developer Product в Studio.
+
+5. Корректную отмену покупки.
+
+6. Отсутствие повторных окон покупки.
+
+7. Дубликат одного чека в рамках сессии.
+
+8. Дубликат того же чека после перезахода.
+
+9. Сохранение денег.
+
+10. Сохранение гаджетов.
+
+11. Переполненный инвентарь.
+
+12. Автоматическое пополнение из резерва.
+
+13. Сохранение резервного инвентаря.
+
+14. Анимацию получения покупки.
+
+15. VIP-бонус 15%.
+
+16. ExtraMoney-бонус 25%.
+
+17. Суммарный бонус 40%.
+
+18. Четвёртый слот только после максимальной Capacity.
+
+19. Настройку гаража.
+
+20. Сохранение оформления после перезахода.
+
+21. Включение и выключение RainbowTrail.
+
+22. Корону и VIP-титул.
+
+23. Закрытие интерфейсов.
+
+24. Одновременную игру нескольких участников.
+
+25. Поведение при ошибках DataStore.
+
+26. Отсутствие повторных ProcessReceipt.
+
+До проверки реальных преимуществ не включать
+публичные продажи новых товаров.
+
+============================================================
+29. ЭТАП 12 — НАГРАДЫ И ЗАДАНИЯ
+============================================================
+
+Статус:
+
+НЕ НАЧАТ.
+
+Следующий большой этап после Premium.
+
+Необходимо создать единый красивый интерфейс наград.
+
+Кнопка:
+
+НАГРАДЫ
+
+Визуал:
+
+- 3D-подарочная коробка.
+- Анимация покачивания.
+- Таймер.
+- Индикатор доступных наград.
+- Красный или зелёный индикатор количества.
+- Эффект получения.
+- Конфетти.
+- Приятные звуки.
+- Адаптация под телефоны.
+
+Планируемые вкладки:
+
+ЕЖЕДНЕВНЫЕ
+ЗА ВРЕМЯ
+ЗАДАНИЯ
+ДОСТИЖЕНИЯ
+
+12.1. ЕЖЕДНЕВНЫЕ НАГРАДЫ
+
+Предварительный баланс:
+
+День 1 — $100.
+День 2 — 3 банана.
+День 3 — $350.
+День 4 — 3 будильника.
+День 5 — $750.
+День 6 — 5 энергетиков.
+День 7 — $2500 и уникальный бесплатный эффект.
+
+Нужно:
+
+- Серверное определение доступности.
+- Работа по серверному времени.
+- Сохранение прогресса.
+- Защита от повторного получения.
+- Корректное поведение после перезахода.
+- Согласовать поведение при пропущенном дне.
+- Таймер следующей награды.
+- Циклическое продолжение после седьмого дня.
+
+12.2. НАГРАДЫ ЗА ВРЕМЯ ИГРЫ
+
+5 минут — $100.
+10 минут — 2 банана.
+20 минут — $350.
+30 минут — 3 энергетика.
+45 минут — $750.
+60 минут — $1500.
+
+Нужно:
+
+- Реальный серверный подсчёт игрового времени.
+- Защита от повторного получения.
+- Согласовать сброс по дням.
+- Сохранение прогресса в течение дня.
+- Не доверять клиентскому таймеру.
+
+12.3. ЕЖЕДНЕВНЫЕ ЗАДАНИЯ
+
+Каждый день игрок получает три случайных задания.
+
+Предварительный список:
+
+Продать 5 предметов — $150.
+
+Подскользнуть Бориса на банане — $100.
+
+Украсть и продать телевизор — $250.
+
+Спрятаться от Бориса 3 раза — $200.
+
+Украсть и продать золотой унитаз — $750.
+
+Заработать $5000 на продаже — $1000.
+
+Задания хранить на сервере.
+
+Прогресс должен поступать от подтверждённых
+игровых событий.
+
+Для задания с бананом необходимо передавать
+реального владельца банана из GadgetManager.
+
+Одного события StunNeighbor недостаточно,
+если оно не содержит информации о владельце.
+
+12.4. ДОСТИЖЕНИЯ И ТИТУЛЫ
+
+Предлагаемые титулы:
+
+Начинающий вор.
+Похититель покрышек.
+Банановый террорист.
+Гроза района.
+Ночной грабитель.
+Кошмар Бориса.
+Миллионер.
+Легендарный похититель унитазов.
+
+Нужно:
+
+- Сохранение разблокированных достижений.
+- Выбор доступного титула.
+- Отображение титула над головой.
+- Совместимость с VIP THIEF.
+- Уникальные цвета.
+- Анимация получения.
+- Награда за завершение.
+
+Новые системы не должны выдавать обычные игровые
+награды через поддельные Robux-чеки.
+
+Нужна общая серверная выдача наград с поддержкой
+переполненного инвентаря.
+
+============================================================
+30. ЭТАП 13 — ПРОГРЕССИЯ И ПЕРЕРОЖДЕНИЯ
+============================================================
+
+Статус:
+
+НЕ НАЧАТ.
+
+13.1. УРОВНИ И ОПЫТ
+
+Опыт начисляется только за успешно проданные предметы.
+
+Предварительные значения:
+
+Common = 5 XP
+Uncommon = 10 XP
+Rare = 25 XP
+Epic = 50 XP
+Legendary = 100 XP
+Mythic = 250 XP
+
+Предлагаемые ранги:
+
+1 — Мелкий воришка.
+5 — Похититель покрышек.
+10 — Гаражный бандит.
+20 — Профессиональный вор.
+35 — Гроза района.
+50 — Мастер ограблений.
+75 — Кошмар Бориса.
+100 — Легендарный похититель унитазов.
+
+Добавить:
+
+- Полосу опыта.
+- Текущий уровень.
+- Анимацию повышения.
+- Награды за уровни.
+- Сохранение состояния.
+- Ранги.
+
+13.2. REBIRTH
+
+Добавить систему перерождений.
+
+Предварительная концепция:
+
+- Требования по прогрессу.
+- Сброс части обычных улучшений.
+- Постоянный бонус к заработку.
+- Уникальный визуальный эффект.
+- Титулы.
+- Новые цели для опытных игроков.
+
+Не удалять:
+
+- Купленные Game Pass.
+- Историю Robux-покупок.
+- Неиспользованные купленные награды.
+- Купленную косметику.
+
+Точную экономику согласовать с пользователем.
+
+13.3. ГЛОБАЛЬНЫЕ ТАБЛИЦЫ ЛИДЕРОВ
+
+Предлагаемые рейтинги:
+
+- Самые богатые.
+- Больше всего украдено.
+- Самый высокий уровень.
+- Больше всего перерождений.
+
+Использовать OrderedDataStore.
+
+Добавить физические стенды на карту.
+
+Показывать:
+
+- Номер места.
+- Аватар.
+- Имя.
+- Показатель.
+
+Не выполнять чрезмерно частые запросы DataStore.
+
+13.4. КОЛЛЕКЦИЯ ПРЕДМЕТОВ
+
+Альбом украденных и успешно проданных предметов.
+
+Изначально 13 существующих видов.
+
+Неизвестные предметы показывать силуэтом.
+
+Отображать прогресс:
+
+8/13
+61%
+
+За сбор полной коллекции:
+
+- Уникальный титул.
+- Бесплатная косметическая награда.
+
+При добавлении новых предметов расширять коллекцию,
+не удаляя существующий прогресс.
+
+============================================================
+31. ЭТАП 14 — РАСШИРЕНИЕ МИРА
+============================================================
+
+Статус:
+
+НЕ НАЧАТ.
+
+14.1. ДЕТАЛИЗАЦИЯ ДОМА СОСЕДА
+
+Добавить:
+
+- Более детализированную кухню.
+- Гостиную.
+- Спальню.
+- Ванную комнату.
+- Мастерскую.
+- Полки.
+- Картины.
+- Ковры.
+- Бытовую технику.
+- Дополнительные укрытия.
+- Новые проходы.
+- Больше бытовых деталей.
+
+Не нарушать существующую работу PathfindingService.
+
+14.2. СЕКРЕТНЫЙ ПОДВАЛ
+
+Добавить новую опасную зону.
+
+Доступ без обязательного доната.
+
+Предлагаемые механики:
+
+- Секретная дверь.
+- Особое условие разблокировки.
+- Красное аварийное освещение.
+- Лазерные препятствия.
+- Сейфы.
+- Особая добыча.
+- Повышенная опасность.
+- Мифическая редкость.
+
+14.3. НОВЫЕ ПРЕДМЕТЫ
+
+Предлагаемые предметы:
+
+Старинный сейф — $2500.
+Чемодан с золотом — $3500.
+Алмазная статуя Бориса — $5000.
+Ракетный двигатель — $7500.
+Алмазный унитаз — $10000.
+
+Создать отдельные 3D-модели.
+
+Добавить редкость Mythic.
+
+14.4. ВИЗУАЛЬНОЕ РАЗВИТИЕ ГАРАЖА
+
+Текущие гаражи немного пустые.
+
+Предлагается визуальная прокачка в зависимости
+от TotalStolen.
+
+0 предметов:
+
+Коробки и базовые декорации.
+
+10 предметов:
+
+Полки и инструменты.
+
+25 предметов:
+
+Верстак и ящики.
+
+50 предметов:
+
+Сейф и мешки с деньгами.
+
+100 предметов:
+
+Компьютер и камеры наблюдения.
+
+250 предметов:
+
+Дополнительное освещение и монеты.
+
+500 предметов:
+
+Элитное оформление.
+
+1000 предметов:
+
+Большой трофей золотого унитаза.
+
+Дополнительные элементы:
+
+- Покрышки.
+- Бочки.
+- Вентиляция.
+- Потолочные балки.
+- Трубы.
+- Разметка пола.
+- Неоновые вывески.
+- Отдельная VIP-вывеска.
+
+Другие игроки должны видеть уровень развития гаража.
+
+Не нарушать совместимость с PremiumGarageVisuals
+и стилями оформления.
+
+14.5. СМЕНА ДНЯ И НОЧИ
+
+- Плавный рассвет.
+- День.
+- Закат.
+- Ночь.
+- Включение фонарей.
+- Изменение атмосферы.
+- Ночные задания.
+- Возможные специальные предметы.
+
+============================================================
+32. ЭТАП 15 — СОБЫТИЯ И НОВЫЕ МЕХАНИКИ
+============================================================
+
+Статус:
+
+НЕ НАЧАТ.
+
+15.1. БОРИС УСНУЛ
+
+Временное событие на сервере.
+
+Борис засыпает примерно на 30 секунд.
+
+Игроки получают уведомление и обратный отсчёт.
+
+15.2. СУПЕРЪЯРОСТЬ БОРИСА
+
+- Увеличенная скорость.
+- Повышенное обнаружение.
+- Красные эффекты.
+- Особая музыка.
+- Новые реплики.
+
+15.3. ДВОЙНАЯ СТОИМОСТЬ ДОБЫЧИ
+
+Временное серверное событие.
+
+Все проданные предметы стоят в два раза дороже.
+
+Нужно заранее определить порядок применения
+Premium-бонусов и событий, чтобы избежать
+случайного двойного начисления.
+
+15.4. СЕКРЕТНЫЙ ПРЕДМЕТ
+
+Временное появление необычного дорогого предмета.
+
+Все игроки получают уведомление.
+
+Предмет общий, забрать первым может один игрок.
+
+15.5. ДОПОЛНИТЕЛЬНЫЕ ГАДЖЕТЫ
+
+Возможные варианты:
+
+Дымовая шашка — помогает разорвать видимость.
+
+Маскировка — временно уменьшает заметность.
+
+Ловушка — задерживает Бориса.
+
+Турботапочки — кратковременный рывок.
+
+Радиоприёмник — отвлекает соседа.
+
+Это предложения, окончательный состав ещё
+не утверждён пользователем.
+
+============================================================
+33. ЭТАП 16 — ОПТИМИЗАЦИЯ И РЕЛИЗ
+============================================================
+
+Статус:
+
+НЕ НАЧАТ.
+
+16.1. БАЛАНС ЭКОНОМИКИ
+
+Проверить:
+
+- Скорость заработка.
+- Цены улучшений.
+- Частоту появления редких предметов.
+- Цены гаджетов.
+- Награды за задания.
+- Прогрессию игрока.
+- Стоимость перерождений.
+- Баланс доната.
+- Сложность для новичков.
+
+Текущая проблема баланса:
+
+Максимальная скорость игрока без веса:
+
+16 + 10 * 2 = 36
+
+Скорость Бориса:
+
+18–21
+
+На поздних уровнях Борис может стать слишком слабым.
+
+Необходимо сбалансировать погоню.
+
+16.2. СЕРВЕРНАЯ ЗАЩИТА
+
+- Проверка дистанций.
+- Проверка скорости.
+- Проверка подозрительных телепортаций.
+- Защита от спама RemoteEvents.
+- Защита экономики.
+- Защита от дублирования предметов.
+- Проверка доступности зон.
+- Проверка невозможных игровых действий.
+- Корректные ограничения и журналирование.
+
+Не полагаться на клиент для защиты экономики.
+
+16.3. ОПТИМИЗАЦИЯ
+
+- Профилирование серверных скриптов.
+- Оптимизация PathfindingService.
+- Проверка количества деталей.
+- Оптимизация эффектов.
+- Проверка соединений событий.
+- Проверка очистки временных объектов.
+- Проверка утечек памяти.
+- Поддержка слабых устройств.
+- Оптимизация интерфейса.
+
+Избегать больших циклов на каждом кадре.
+
+AI не должен выполнять тяжёлые проверки
+через RenderStepped.
+
+16.4. МУЛЬТИПЛЕЕРНОЕ ТЕСТИРОВАНИЕ
+
+Roblox Studio:
+
+Test → Server & Clients.
+
+Проверки с 2, 4 и 6 игроками.
+
+Проверить:
+
+- Назначение гаражей.
+- Отсутствие двух владельцев одной базы.
+- Одновременную кражу одного предмета.
+- Продажу добычи.
+- Поимку.
+- Выпадение предметов.
+- Подбор чужих выпавших предметов.
+- Погоню за несколькими игроками.
+- Одновременные покупки.
+- Доступ через двери.
+- Укрытия.
+- Бананы.
+- Выход игрока с добычей.
+- Переподключение.
+- Освобождение гаража.
+- Сохранение прогресса.
+- Закрытие сервера.
+
+На данный момент полное тестирование
+на шести клиентах не подтверждено.
+
+16.5. ОФОРМЛЕНИЕ СТРАНИЦЫ ИГРЫ
+
+Подготовить:
+
+- Иконку игры.
+- Несколько обложек.
+- Превью игрового процесса.
+- Английское описание.
+- Русское описание.
+- Иконки Game Pass.
+- Иконки Developer Products.
+- Название.
+- Категорию.
+- Настройки доступности.
+
+16.6. ПУБЛИКАЦИЯ
+
+- Резервная копия проекта.
+- Проверка DataStore.
+- Проверка покупок.
+- Проверка всех основных механик.
+- Настройка максимума 6 игроков.
+- Проверка разрешений.
+- Тестовая публикация.
+- Исправление найденных ошибок.
+- Открытие игры для пользователей.
+
+Количество гаражей само по себе не устанавливает
+ограничение максимального количества игроков.
+
+Maximum Players = 6 нужно настроить в настройках
+конкретного Place в Creator Dashboard.
+
+============================================================
+34. ИЗВЕСТНЫЕ НЕДОРАБОТКИ
+============================================================
+
+Список необходимо учитывать при продолжении.
+
+1. Старые автоматические установщики могли не изменить
+   действующие исходники.
+
+2. Необходимо проверять реальные исходники в Explorer.
+
+3. Проверять отсутствие дубликатов скриптов.
+
+4. Не считать текстовый маркер доказательством
+   фактического выполнения кода.
+
+5. VIP-бонус и ExtraMoney ещё требуют подключения
+   к актуальному LootManager.
+
+6. Четвёртый слот требует проверки.
+
+7. Необходимо проверить отключение TEST_UNLOCK_ALL.
+
+8. Необходимо проверить наличие DropOnCatch.
+
+9. Необходимо проверить совместимость приседания
+   с текущим LootManager.
+
+10. Иконка скорости отображалась квадратом.
+
+11. HUD мог оставаться видимым под Premium Shop.
+
+12. Кнопка Premium могла перекрывать SELL.
+
+13. Карточки улучшений могли перекрывать VIP-титул.
+
+14. Гаражи требуют большей детализации.
+
+15. Отсутствуют подобранные музыкальные ID.
+
+16. Нет завершённой долговременной прогрессии.
+
+17. Нет ежедневных наград.
+
+18. Нет заданий.
+
+19. Нет достижений.
+
+20. Нет системы опыта.
+
+21. Нет перерождений.
+
+22. Нет глобальных рейтингов.
+
+23. Нет секретного подвала.
+
+24. Нет мифической редкости.
+
+25. Нет динамических событий.
+
+26. Полное тестирование шести игроков не подтверждено.
+
+27. Реальные покупки за Robux не подтверждены.
+
+28. Уровень скорости игрока на поздней прокачке
+    может быть несбалансирован.
+
+29. Переключатель RainbowTrail может сохраняться
+    только в рамках текущей сессии.
+
+30. Настройки звука могут быть только сессионными.
+
+31. Обработку повторного чека после перезахода
+    необходимо проверить отдельно.
+
+32. Проверить переполнение инвентаря реальными
+    серверными тестовыми покупками.
+
+33. Проверить интерфейс на телефонах.
+
+34. Текстовая диагностика обнаружила противоречие
+    между PremiumConfig в редакторе и предыдущей
+    проверкой исходников.
+
+35. При расширении системы данных сохранить
+    существующий формат профиля и обработку покупок.
+
+============================================================
+35. ИТОГОВЫЙ СТАТУС ЭТАПОВ
+============================================================
+
+Этап 1.
+Архитектура проекта.
+Статус: создана.
+
+Этап 2.
+Карта и окружение.
+Статус: основная карта создана.
+
+Этап 3.
+Предметы и редкости.
+Статус: 13 моделей, 24 точки появления.
+
+Этап 4.
+Сохранение.
+Статус: DataManager V2 установлен.
+
+Этап 5.
+Личные гаражи.
+Статус: создано 6 гаражей.
+
+Этап 6.
+Кража и продажа.
+Статус: основа создана, требуется интеграция Premium.
+
+Этап 7.
+Искусственный интеллект.
+Статус: основа создана, требует итоговых тестов.
+
+Этап 8.
+Улучшения, гаджеты, двери, стелс.
+Статус: основные системы созданы.
+
+Этап 9.
+Игровой интерфейс.
+Статус: основа создана, требуется обновление Premium.
+
+Этап 10.
+Главное меню и атмосфера.
+Статус: основа создана, не подключена полноценная музыка.
+
+Этап 11.
+Донат и Premium Shop.
+Статус: в процессе.
+
+Текущий подэтап:
+11.9.1 — PremiumConfig V2 выдан.
+
+Следующий:
+11.9.2 — PremiumShopController V2.
+
+Затем:
+11.9.3 — LootManager V3.
+11.9.4 — HUDController V2.
+11.10 — Финальное тестирование Premium.
+
+Этап 12.
+Награды, задания, достижения.
+Статус: запланирован.
+
+Этап 13.
+Уровни, перерождения, рейтинги, коллекция.
+Статус: запланирован.
+
+Этап 14.
+Расширение карты и новые предметы.
+Статус: запланирован.
+
+Этап 15.
+События и дополнительные механики.
+Статус: запланирован.
+
+Этап 16.
+Оптимизация, безопасность и публикация.
+Статус: запланирован.
+
+============================================================
+36. С ЧЕГО НАЧАТЬ НОВОМУ ИИ
+============================================================
+
+Не нужно заново предлагать концепцию игры.
+
+Не нужно создавать новую карту.
+
+Не нужно пересоздавать DataManager.
+
+Не нужно создавать новый PurchaseService.
+
+Не нужно повторно запрашивать ID доната.
+
+Не нужно сразу переходить к ежедневным наградам,
+не закончив Premium.
+
+Первое действие:
+
+Уточнить, установлен ли последний PremiumConfig V2
+и прошла ли его диагностика.
+
+Второе действие:
+
+Попросить текущий полный исходник:
+
+StarterPlayer.StarterPlayerScripts.PremiumShopController
+
+Третье действие:
+
+Подготовить полный PremiumShopController V2
+по требованиям раздела 25.
+
+Четвёртое действие:
+
+Попросить исходник актуального LootManager
+и подготовить полную обновлённую версию.
+
+Пятое действие:
+
+Попросить исходник актуального HUDController
+и подготовить полную обновлённую версию.
+
+Шестое действие:
+
+Провести итоговое тестирование Premium.
+
+Седьмое действие:
+
+Начать этап 12, одновременно разрабатывая
+четыре системы наград.
+
+Пользователь хочет продолжать разработку поэтапно,
+получая полностью готовые скрипты и понятные
+инструкции по установке.
+
+ВАЖНО:
+
+Этот документ содержит техническую документацию,
+но не заменяет полный исходный код проекта.
+
+При расхождении документации с текущим исходным кодом
+сначала изучить фактическую версию скрипта и согласовать
+изменения.
+
+============================================================
+КОНЕЦ ДОКУМЕНТАЦИИ
+============================================================
