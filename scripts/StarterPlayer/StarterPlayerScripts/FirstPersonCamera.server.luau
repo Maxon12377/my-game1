@@ -1,6 +1,5 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local TOGGLE_KEY = Enum.KeyCode.LeftAlt -- Клавиша для освобождения/блокировки мышки (Alt)
@@ -71,33 +70,7 @@ local function applyCameraState()
 	end
 end
 
--- 3. Делаем руки и нож видимыми от первого лица (как в CS 1.6)
-RunService.RenderStepped:Connect(function()
-	if isCursorUnlocked then return end
-
-	local char = player.Character
-	if not char then return end
-
-	-- Показываем правую и левую руку персонажа от первого лица
-	for _, partName in ipairs({"Right Arm", "Left Arm", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand"}) do
-		local armPart = char:FindFirstChild(partName)
-		if armPart and armPart:IsA("BasePart") then
-			armPart.LocalTransparencyModifier = 0
-		end
-	end
-
-	-- Показываем сам нож в руке от первого лица
-	local tool = char:FindFirstChildOfClass("Tool")
-	if tool then
-		for _, desc in ipairs(tool:GetDescendants()) do
-			if desc:IsA("BasePart") then
-				desc.LocalTransparencyModifier = 0
-			end
-		end
-	end
-end)
-
--- 4. Переключение по нажатию LeftAlt (и поддержка повторного нажатия)
+-- 3. Переключение по нажатию LeftAlt (и поддержка повторного нажатия)
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if input.KeyCode == TOGGLE_KEY then
 		isCursorUnlocked = not isCursorUnlocked
@@ -105,7 +78,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	end
 end)
 
--- 5. При каждом новом спавне автоматически возвращаем вид от 1-го лица
+-- 4. При каждом новом спавне автоматически возвращаем вид от 1-го лица
 player.CharacterAdded:Connect(function()
 	isCursorUnlocked = false
 	task.wait(0.05)
