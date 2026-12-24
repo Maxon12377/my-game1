@@ -24,7 +24,7 @@ local CONFIG = {
 
 -- Настройки модели ножа-бабочки
 local BUTTERFLY = {
-	ASSET_ID = 83971790019710,
+	ASSET_ID = 109745190886501,
 	LENGTH = 2.2, -- Длина раскрытого ножа в студах
 	GRIP_POINT = 0.33, -- Где держит рука: 0 — конец рукояти, 1 — кончик лезвия
 	FLIP = false, -- Поставьте true, если персонаж держит нож за лезвие
@@ -685,6 +685,63 @@ local function spreadSkin(parts)
 	return true
 end
 
+-- Центры трёх деталей готовой модели (Blade, Front, Rear). Ноль — петля передней рукояти
+local PART_CENTERS = {
+	Blade = Vector3.new(0.021, 2.897, -0.693),
+	Front = Vector3.new(0.003, -3.154, -0.168),
+	Rear = Vector3.new(-0.002, -2.796, -0.779),
+}
+
+-- Положение ножа по центрам трёх деталей
+local function getPartsFrame(blade, front, rear)
+	local middle = (front + rear) / 2
+	local along = (blade - middle).Unit
+	local spine = front - rear
+	spine = (spine - along * spine:Dot(along)).Unit
+	return CFrame.fromMatrix(middle, along:Cross(spine), along, spine)
+end
+
+-- Если в модели есть детали Blade, Front и Rear, ничего угадывать не нужно:
+-- ставим нож в руку ровно и знаем, что чем крутить
+local function getReadyPieces(parts)
+	local found = {}
+	for _, part in ipairs(parts) do
+		for group in pairs(PART_CENTERS) do
+			if string.match(part.Name, "^" .. group) then
+				found[group] = part
+			end
+		end
+	end
+	if not (found.Blade and found.Front and found.Rear) then return nil end
+
+	local expected = {}
+	for group, center in pairs(PART_CENTERS) do
+		expected[group] = center + GRIP_OFFSET
+	end
+	local actualFrame = getPartsFrame(found.Blade.Position, found.Front.Position, found.Rear.Position)
+	local expectedFrame = getPartsFrame(expected.Blade, expected.Front, expected.Rear)
+
+	-- Сколько студов загруженной модели приходится на одну единицу ножа
+	local size = (found.Blade.Position - (found.Front.Position + found.Rear.Position) / 2).Magnitude
+		/ (expected.Blade - (expected.Front + expected.Rear) / 2).Magnitude
+	local knifeFrame = actualFrame * (CFrame.new(expectedFrame.Position * size) * expectedFrame.Rotation):Inverse()
+	local scale = BUTTERFLY.LENGTH / KNIFE_UNITS / size
+
+	local pieces = {}
+	for _, group in ipairs({ "Blade", "Front", "Rear" }) do
+		local part = found[group]
+		for _, child in ipairs(part:GetChildren()) do
+			if child:IsA("JointInstance") or child:IsA("WeldConstraint") or child:IsA("LuaSourceContainer") then
+				child:Destroy()
+			end
+		end
+		local offset = knifeFrame:ToObjectSpace(part.CFrame)
+		part.Size *= scale
+		table.insert(pieces, { part = part, group = group, offset = CFrame.new(offset.Position * scale) * offset.Rotation })
+	end
+	return pieces
+end
+
 local function createButterflyKnife()
 	local source = ServerStorage:FindFirstChild("ButterflyModel")
 	local isRawAsset = source == nil
@@ -780,6 +837,13 @@ local function createButterflyKnife()
 	end
 
 	local hasSkin = spreadSkin(parts)
+
+	local ready = getReadyPieces(parts)
+	if ready then
+		print("[Нож] Бабочка из трёх деталей готова")
+		return buildKnifeTool(ready), ready
+	end
+	warn("[Нож] Деталей Blade, Front и Rear нет, разбираю модель по форме: нож может лежать криво")
 	local pieces, names = {}, {}
 	for _, part in ipairs(parts) do
 		table.insert(names, part.Name)
@@ -896,10 +960,185 @@ end
 disableTouch(baseKnife)
 
 -- Автоматически выдаём нож при каждом спавне
+-- ===== Керамбит =====
+-- Центры трёх деталей модели в единицах CS (оси кости ножа, из .mdl)
+local KARAMBIT_CENTERS = {
+	PartA = Vector3.new(0.285, 3.105, 2.83),
+	PartB = Vector3.new(0.275, 0.015, -0.235),
+	PartC = Vector3.new(0.285, -2.475, -0.3),
+}
+local KARAMBIT_SCALE = 0.16 -- Студов в единице CS для ножа в руке персонажа
+
+local function createKarambit()
+	local source = ServerStorage:FindFirstChild("KarambitModel")
+	if not source then
+		warn("[Нож] Нет модели KarambitModel в ServerStorage, керамбит не выдаётся")
+		return nil
+	end
+	source = source:Clone()
+
+	local found = {}
+	for _, item in ipairs(source:GetDescendants()) do
+		if item:IsA("MeshPart") then
+			for name in pairs(KARAMBIT_CENTERS) do
+				if string.match(item.Name, "^" .. name) then
+					found[name] = item
+				end
+			end
+		end
+	end
+	local a, b, c = found.PartA, found.PartB, found.PartC
+	if not (a and b and c) then
+		warn("[Нож] В KarambitModel нужны детали PartA, PartB и PartC")
+		return nil
+	end
+
+	local e = KARAMBIT_CENTERS
+	local actual = getPartsFrame(a.Position, b.Position, c.Position)
+	local expected = getPartsFrame(e.PartA, e.PartB, e.PartC)
+	local size = (a.Position - c.Position).Magnitude / (e.PartA - e.PartC).Magnitude
+	local boneFrame = actual * (CFrame.new(expected.Position * size) * expected.Rotation):Inverse()
+	-- Обратный хват: кольцо сверху, лезвие вниз и изогнуто вперёд
+	local hold = CFrame.Angles(math.pi, 0, 0) * CFrame.new(-e.PartB)
+
+	local pieces = {}
+	for _, part in ipairs({ a, b, c }) do
+		pcall(removeMetalShine, part)
+		local relative = boneFrame:ToObjectSpace(part.CFrame)
+		local viewFrame = CFrame.new(relative.Position / size) * relative.Rotation
+		local viewSize = part.Size / size
+		part:SetAttribute("ViewCF", viewFrame)
+		part:SetAttribute("ViewSize", viewSize)
+		local offset = hold * viewFrame
+		part.Size = viewSize * KARAMBIT_SCALE
+		table.insert(pieces, { part = part, offset = CFrame.new(offset.Position * KARAMBIT_SCALE) * offset.Rotation })
+	end
+
+	local tool = buildKnifeTool(pieces)
+	tool.Name = "Karambit"
+	tool.Grip = CFrame.new()
+	tool:SetAttribute("Karambit", true)
+	disableTouch(tool)
+	return tool
+end
+
+local karambit = createKarambit()
+
+-- ===== Двойные катаны =====
+local KATANA_SCALE = 0.16 -- Студов в единице модели
+-- Import 3D поворачивает меш на 180° вокруг вертикали. Если твоя катана ввезена без поворота, поставь 0
+local KATANA_IMPORT_TURN = CFrame.Angles(0, math.rad(180), 0)
+-- Размеры мешей и хват в осях меша (посчитаны по katana_2.glb и katana_1.glb)
+local KATANAS = {
+	Right = { model = "KatanaRight", size = Vector3.new(2.74, 21.08, 14.26), grip = Vector3.new(-0.27, -7.02, -4.23),
+		blade = Vector3.new(0.088, 0.841, 0.534), edge = Vector3.new(-0.417, -0.456, 0.786) },
+	Left = { model = "KatanaLeft", size = Vector3.new(10.24, 22.86, 4.84), grip = Vector3.new(3.11, -7.65, -0.78),
+		blade = Vector3.new(-0.394, 0.91, 0.126), edge = Vector3.new(-0.128, -0.19, 0.973) },
+}
+
+-- Меш катаны и его положение относительно точки хвата
+local function prepareKatana(data)
+	local source = ServerStorage:FindFirstChild(data.model)
+	local mesh = source and (source:IsA("MeshPart") and source or source:FindFirstChildWhichIsA("MeshPart", true))
+	if not mesh then
+		warn("[Нож] Нет модели " .. data.model .. " в ServerStorage, катаны не выдаются")
+		return nil
+	end
+	mesh = mesh:Clone()
+	mesh:ClearAllChildren()
+	local original = source:IsA("MeshPart") and source or source:FindFirstChildWhichIsA("MeshPart", true)
+	for _, child in ipairs(original:GetChildren()) do
+		if child:IsA("SurfaceAppearance") then
+			child:Clone().Parent = mesh
+		end
+	end
+	local size = mesh.Size.Magnitude / data.size.Magnitude
+	if (mesh.Size / size - data.size).Magnitude > 1 then
+		warn("[Нож] " .. data.model .. ": оси меша не совпадают с файлом, проверь модель (не та катана или повёрнута при импорте)")
+	end
+	local grip = KATANA_IMPORT_TURN * data.grip
+	local blade = KATANA_IMPORT_TURN * data.blade
+	local edge = KATANA_IMPORT_TURN * data.edge
+	local hold = CFrame.fromMatrix(grip, edge:Cross(blade).Unit, blade):Inverse()
+	mesh.Size = mesh.Size / size * KATANA_SCALE
+	return mesh, CFrame.new(hold.Position * KATANA_SCALE) * hold.Rotation
+end
+
+local function createKatanas()
+	local right, rightOffset = prepareKatana(KATANAS.Right)
+	local left, leftOffset = prepareKatana(KATANAS.Left)
+	if not right or not left then return nil end
+
+	local tool = buildKnifeTool({ { part = right, offset = rightOffset } })
+	tool.Name = "Katanas"
+	tool:SetAttribute("Katana", true)
+
+	-- Левая катана лежит в инструменте невидимым образцом
+	local handle = tool:FindFirstChild("Handle")
+	left.Name = "LeftBlade"
+	left.Transparency = 1
+	left.Anchored = false
+	left.CanCollide = false
+	left.Massless = true
+	left.CFrame = handle.CFrame * leftOffset
+	left:SetAttribute("HandOffset", leftOffset)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = handle, left
+	weld.Parent = left
+	left.Parent = tool
+	disableTouch(tool)
+	return tool
+end
+
+-- Пока катаны в руках, вторую видно в левой руке персонажа
+local function attachLeftKatana(tool)
+	local shown
+	local function remove()
+		if shown then
+			shown:Destroy()
+			shown = nil
+		end
+	end
+	tool.Equipped:Connect(function()
+		remove()
+		local char = tool.Parent
+		local arm = char and char:FindFirstChild("Left Arm")
+		local template = tool:FindFirstChild("LeftBlade")
+		if not arm or not template then return end
+		shown = template:Clone()
+		for _, child in ipairs(shown:GetChildren()) do
+			if child:IsA("WeldConstraint") then
+				child:Destroy()
+			end
+		end
+		shown.Name = "KatanaLeftHand"
+		shown.Transparency = 0
+		shown.CanQuery = false
+		shown.CanTouch = false
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1 = arm, shown
+		weld.C0 = CFrame.new(0, -1, 0) * CFrame.Angles(math.rad(-90), 0, 0) * tool.Grip:Inverse() * template:GetAttribute("HandOffset")
+		weld.Parent = shown
+		shown.Parent = char
+	end)
+	tool.Unequipped:Connect(remove)
+	tool.Destroying:Connect(remove)
+end
+
+local katanas = createKatanas()
+
 local function giveKnife(player)
 	local backpack = player:WaitForChild("Backpack")
 	local knifeClone = baseKnife:Clone()
 	knifeClone.Parent = backpack
+	if karambit then
+		karambit:Clone().Parent = backpack -- Переключение клавишами 1 и 2
+	end
+	if katanas then
+		local copy = katanas:Clone()
+		attachLeftKatana(copy)
+		copy.Parent = backpack -- Клавиша 3
+	end
 
 	-- Сразу берём нож в руки при спавне
 	task.defer(function()
@@ -957,10 +1196,13 @@ local function prepareFoldingKnife()
 	local startTime = os.clock()
 	local copies = {}
 	for _, piece in ipairs(butterflyPieces) do
-		table.insert(copies, { part = piece.part:Clone(), offset = piece.offset })
+		table.insert(copies, { part = piece.part:Clone(), offset = piece.offset, group = piece.group })
 	end
 
-	local result, hadExtra = splitKnife(copies)
+	local result, hadExtra = copies, false
+	if not copies[1].group then
+		result, hadExtra = splitKnife(copies)
+	end
 	local foldingKnife = buildKnifeTool(result)
 	foldingKnife.Name = "FoldingKnife"
 	foldingKnife:SetAttribute("Pieces", #result)
