@@ -67,7 +67,10 @@ local function pose(position, blade, edge)
 	return CFrame.fromMatrix(position, edge:Cross(blade).Unit, blade)
 end
 
-local KNIFE_SCALE = 0.7 -- Размер ножа от первого лица относительно ножа в руке персонажа
+-- Общие настройки рук для всех ножей и скинов
+local VIEW_ZOOM = 1.41 -- Чем больше, тем дальше нож и руки и тем меньше руки на экране
+local ARM_BACK = 0.35 -- На сколько студов рука отодвинута за нож, чтобы скин было видно
+local KNIFE_SCALE = 0.7 * VIEW_ZOOM -- Размер ножа от первого лица относительно ножа в руке персонажа
 local ARM_SIZE = Vector3.new(0.4, 1.12, 0.4) -- Квадратная рука: толщина и длина
 local FIST_DEPTH = 0.15 -- Насколько рукоять утоплена в кулак
 
@@ -384,7 +387,7 @@ local INSPECT_LEFT_BACK = 30 -- На каком кадре последнего 
 -- Ноль — петля передней рукояти, первое число — вдоль лезвия, второе — к обуху
 local KNIFE_UNITS = 13.14
 local GRIP_OFFSET = Vector3.new(0, 2.294, 0.306) -- От кулака до петли передней рукояти
-local HINGES = { Front = Vector3.zero, Rear = Vector3.new(0, 0.413, -0.67) }
+local HINGES = { Front = Vector3.zero, Rear = Vector3.new(0, 0.371, -0.692) }
 
 -- Запасной раскрывающийся нож: { деталь, начало бруска, конец бруска, ширина, толщина }
 local SPARE_KNIFE = {
@@ -416,6 +419,150 @@ local animation, animationStart = nil, 0
 local nextSlash = 1
 local inspect, inspectStart, inspectSound, inspectFrom = nil, 0, 1, nil
 local lastPose = nil
+
+local KarambitData = require(ReplicatedStorage:WaitForChild("KarambitData"))
+local KARAMBIT_RECORDED = 0.085 -- Масштаб, с которым записаны анимации
+local KARAMBIT_VIEW = KARAMBIT_RECORDED * VIEW_ZOOM
+local karambitClip, karambitStart = "idle", 0
+
+local function playKarambit(clip)
+	karambitClip, karambitStart = clip, os.clock()
+end
+
+local function getKarambitPose()
+	local frames = KarambitData[karambitClip]
+	local elapsed = os.clock() - karambitStart
+	if karambitClip ~= "idle" and elapsed >= frames[#frames][1] then
+		playKarambit("idle")
+		frames, elapsed = KarambitData.idle, 0
+	end
+
+	local from, to = frames[1], frames[1]
+	for i = 2, #frames do
+		from, to = frames[i - 1], frames[i]
+		if elapsed < to[1] then break end
+	end
+	local t = to[1] > from[1] and math.clamp((elapsed - from[1]) / (to[1] - from[1]), 0, 1) or 0
+
+	local function frameAt(row)
+		return CFrame.new(row[2], row[3], row[4], row[5], row[6], row[7], row[8])
+	end
+	local function point(i)
+		return Vector3.new(from[i], from[i + 1], from[i + 2]):Lerp(Vector3.new(to[i], to[i + 1], to[i + 2]), t)
+	end
+	return {
+		knife = frameAt(from):Lerp(frameAt(to), t),
+		fist = point(9),
+		elbow = point(12),
+		leftFist = point(15),
+		leftElbow = point(18),
+	}
+end
+
+-- ===== Двойные катаны =====
+local Katana = { clip = nil, start = 0, shown = {} }
+Katana.SIZE = KARAMBIT_VIEW / 0.16 -- Катана от первого лица относительно катаны в руке персонажа
+Katana.ELBOW = Vector3.new(0.8, -0.8, 0.6) -- Где локоть относительно кулака (для правой руки)
+
+-- ===== НАСТРОЙКА КАТАН (отдельно левая и правая) =====
+-- CFrame.new(x, y, z): двигает руку вместе с катаной: x вправо, y вверх, z к камере
+-- CFrame.Angles(rx, ry, rz): крутит только клинок вокруг кулака:
+--   rx + остриё вверх, ry + остриё влево, rz + наклон против часовой
+local DUAL_WIELD_CONFIG = {
+	Right = CFrame.new(0, 0, 0) * CFrame.Angles(math.rad(0), math.rad(8), math.rad(0)), -- 8: наклон внутрь
+	Left = CFrame.new(0, 0, 0) * CFrame.Angles(math.rad(0), math.rad(-8), math.rad(0)),
+}
+-- На сколько студов катана выдвинута из кулака вперёд вдоль клинка: больше — гарда дальше от перчатки
+local DUAL_WIELD_SLIDE = { Right = 0.3, Left = 0.3 }
+
+do
+	local function mirror(v)
+		return Vector3.new(-v.X, v.Y, v.Z)
+	end
+	-- Кадр правой руки: время, кулак, куда клинок, куда кромка, прокрут в градусах.
+	-- Для левой руки тот же кадр отражается зеркально
+	local function key(t, fist, blade, edge, spin)
+		return {
+			t = t,
+			Right = { pose = pose(fist, blade, edge), spin = spin or 0 },
+			Left = { pose = pose(mirror(fist), mirror(blade), mirror(edge)), spin = spin or 0 },
+		}
+	end
+	local function idle(t, spin)
+		return key(t, Vector3.new(0.65, -0.55, -1.25), Vector3.new(0.1, 0.4, -0.91), Vector3.new(-0.1, -0.9, -0.4), spin)
+	end
+	Katana.idle = idle(0)
+	Katana.clips = {
+		draw = { idle(0.45) },
+		slash = { -- ЛКМ: руки бьют по очереди, наискосок к центру
+			key(0.08, Vector3.new(1, 0, -1.15), Vector3.new(0.6, 0.8, -0.1), Vector3.new(-0.7, 0.6, -0.4)),
+			key(0.17, Vector3.new(0.1, -0.35, -1.45), Vector3.new(-0.75, 0.2, -0.65), Vector3.new(-0.4, -0.85, 0.3)),
+			key(0.27, Vector3.new(-0.35, -0.75, -1.25), Vector3.new(-0.8, -0.4, -0.45), Vector3.new(-0.3, -0.85, -0.45)),
+			idle(0.6),
+		},
+		cross = { -- ПКМ: обе катаны крест-накрест
+			key(0.18, Vector3.new(1.05, 0.05, -1.15), Vector3.new(0.45, 0.85, -0.25), Vector3.new(-0.8, 0.4, -0.45)),
+			key(0.3, Vector3.new(0.12, -0.38, -1.45), Vector3.new(-0.7, 0.2, -0.7), Vector3.new(-0.4, -0.9, 0.15)),
+			key(0.5, Vector3.new(-0.15, -0.6, -1.4), Vector3.new(-0.75, -0.1, -0.65), Vector3.new(-0.4, -0.9, 0.2)),
+			idle(0.9),
+		},
+		inspect = { -- F: прокрут обеих и крест перед собой
+			key(0.25, Vector3.new(0.65, -0.3, -1.3), Vector3.new(0, 0.9, -0.45), Vector3.new(0, -0.45, -0.9)),
+			key(1.1, Vector3.new(0.65, -0.3, -1.3), Vector3.new(0, 0.9, -0.45), Vector3.new(0, -0.45, -0.9), 720),
+			key(1.6, Vector3.new(0.45, -0.4, -1.4), Vector3.new(-0.7, 0.7, -0.15), Vector3.new(-0.1, -0.3, -0.95), 720),
+			key(2.4, Vector3.new(0.45, -0.4, -1.4), Vector3.new(-0.7, 0.7, -0.15), Vector3.new(0.1, -0.1, 0.99), 720),
+			idle(2.9, 720),
+		},
+	}
+end
+
+-- side: nil — обе руки, "Right" или "Left" — только одна
+function Katana.play(name, side)
+	Katana.clip, Katana.side, Katana.start = name, side, os.clock()
+	-- Новая анимация начинается с того, что сейчас на экране, поэтому рывков нет
+	Katana.from = {}
+	for _, hand in ipairs({ "Right", "Left" }) do
+		local shown = Katana.shown[hand]
+		if name == "draw" or not shown then
+			local rest = Katana.idle[hand].pose
+			shown = { pose = name == "draw" and rest + Vector3.new(0, -1.1, 0.2) or rest, spin = 0 }
+		end
+		-- Прерванный прокрут не должен раскручиваться обратно на несколько оборотов
+		Katana.from[hand] = { pose = shown.pose, spin = (shown.spin + 180) % 360 - 180 }
+	end
+end
+
+function Katana.get(hand)
+	local rest = Katana.idle[hand]
+	local result = rest
+	if Katana.clip then
+		local elapsed = os.clock() - Katana.start
+		local from, fromTime = Katana.from[hand], 0
+		local frames = Katana.clips[Katana.clip]
+		if Katana.side and Katana.side ~= hand then
+			-- Свободная рука плавно остаётся в стойке
+			frames = { { t = 0.15, Right = Katana.idle.Right, Left = Katana.idle.Left } }
+		end
+		result = frames[#frames][hand]
+		for _, frame in ipairs(frames) do
+			if elapsed < frame.t then
+				local a = (elapsed - fromTime) / (frame.t - fromTime)
+				a = a * a * (3 - 2 * a)
+				result = {
+					pose = from.pose:Lerp(frame[hand].pose, a),
+					spin = from.spin + (frame[hand].spin - from.spin) * a,
+				}
+				break
+			end
+			from, fromTime = frame[hand], frame.t
+		end
+		if elapsed >= Katana.clips[Katana.clip][#Katana.clips[Katana.clip]].t then
+			result = rest
+		end
+	end
+	Katana.shown[hand] = result
+	return result
+end
 
 -- Детали перед камерой нужны только для вида, без физики
 local function addToView(part)
@@ -592,6 +739,43 @@ local function rebuildKnife(handle, meshes)
 	clearPieces(knifePieces)
 	copyKnife(handle, meshes, knifePieces)
 
+	if handle.Parent:GetAttribute("Karambit") then
+		for i, mesh in ipairs(meshes) do
+			local frame = mesh:GetAttribute("ViewCF")
+			knifePieces[i].offset = CFrame.new(frame.Position * KARAMBIT_VIEW) * frame.Rotation
+			knifePieces[i].part.Size = mesh:GetAttribute("ViewSize") * KARAMBIT_VIEW
+		end
+		return
+	end
+
+	if handle.Parent:GetAttribute("Katana") then
+		for i, mesh in ipairs(meshes) do
+			local offset = handle.CFrame:ToObjectSpace(mesh.CFrame)
+			knifePieces[i].offset = CFrame.new(offset.Position * Katana.SIZE) * offset.Rotation
+			knifePieces[i].part.Size = mesh.Size * Katana.SIZE
+		end
+		local template = handle.Parent:FindFirstChild("LeftBlade")
+		if template then
+			local copy = template:Clone()
+			for _, child in ipairs(copy:GetChildren()) do
+				if not child:IsA("SurfaceAppearance") then
+					child:Destroy()
+				end
+			end
+			local offset = template:GetAttribute("HandOffset")
+			copy.Size = template.Size * Katana.SIZE
+			copy.Transparency = 0
+			copy.LocalTransparencyModifier = 0
+			addToView(copy)
+			table.insert(knifePieces, {
+				part = copy,
+				offset = CFrame.new(offset.Position * Katana.SIZE) * offset.Rotation,
+				group = "LeftBlade",
+			})
+		end
+		return
+	end
+
 	local low, high = math.huge, -math.huge
 	for _, piece in ipairs(knifePieces) do
 		local from, to = getExtents(piece.offset, piece.part.Size)
@@ -725,6 +909,18 @@ for _, clip in ipairs(INSPECTS) do
 end
 
 local function startInspect()
+	if shownTool and shownTool:GetAttribute("Katana") then
+		if viewmodel.Parent and os.clock() >= nextSwingTime then
+			Katana.play("inspect")
+		end
+		return
+	end
+	if shownTool and shownTool:GetAttribute("Karambit") then
+		if viewmodel.Parent and (karambitClip == "idle" or karambitClip == "inspect") then
+			playKarambit("inspect")
+		end
+		return
+	end
 	stopInspect()
 	-- Во время удара и доставания ножа осмотр не начинаем, а возврат в стойку можно прервать
 	if not viewmodel.Parent or animation == DRAW or os.clock() < nextSwingTime then return end
@@ -797,6 +993,10 @@ RunService:BindToRenderStep("KnifeViewmodel", Enum.RenderPriority.Camera.Value +
 	for _, mesh in ipairs(meshes) do
 		setKnifeHidden(mesh, isFirstPerson)
 	end
+	local leftBlade = char and char:FindFirstChild("KatanaLeftHand")
+	if leftBlade then
+		leftBlade.LocalTransparencyModifier = isFirstPerson and 1 or 0
+	end
 
 	if not hum or hum.Health <= 0 or #meshes == 0 or not isFirstPerson then
 		viewmodel.Parent = nil
@@ -821,11 +1021,21 @@ RunService:BindToRenderStep("KnifeViewmodel", Enum.RenderPriority.Camera.Value +
 		rebuildKnife(handle, meshes)
 		shownMeshes = #meshes
 		if tool ~= shownTool then
-			playAnimation(DRAW)
+			stopInspect()
+			if tool:GetAttribute("Katana") then
+				animation = nil
+				Katana.play("draw")
+			elseif tool:GetAttribute("Karambit") then
+				playKarambit("draw")
+			else
+				playAnimation(DRAW)
+			end
 		end
 		shownTool = tool
 	end
-	if #foldingPieces == 0 then
+	local isKarambit = tool:GetAttribute("Karambit") == true
+	local isKatana = tool:GetAttribute("Katana") == true
+	if not isKarambit and not isKatana and #foldingPieces == 0 then
 		buildFoldingKnife()
 	end
 	viewmodel.Parent = camera
@@ -859,17 +1069,49 @@ RunService:BindToRenderStep("KnifeViewmodel", Enum.RenderPriority.Camera.Value +
 	-- На время удара и осмотра левая рука уходит из кадра и потом плавно возвращается
 	local isLeftAway = animation and os.clock() - animationStart < animation.leftBack
 		or inspect and os.clock() - inspectStart < inspect.leftBack
+		or isKarambit and karambitClip ~= "idle"
 	leftFist = leftFist:Lerp(isLeftAway and LEFT_AWAY or LEFT_FIST, 1 - math.exp((isLeftAway and -25 or -9) * dt))
 	local base = camera.CFrame * CFrame.new(swayX + bobX, swayY + bobY, 0)
 	local up = camera.CFrame.UpVector
-	local rightArm = getArmFrame(base * current.fist, base * current.elbow, up)
-	local leftArm = getArmFrame(base * leftFist, base * LEFT_ELBOW, up)
-	local knife = base * current.knife
+	-- Одна и та же функция ставит обе руки при любом ноже
+	local function armFrame(fist, elbow, shift)
+		fist, elbow = fist * VIEW_ZOOM, elbow * VIEW_ZOOM
+		-- Отодвигаем руку от камеры: на экране она на том же месте, но нож рисуется поверх неё
+		local push = 1 + ARM_BACK / fist.Magnitude
+		fist, elbow = fist * push, elbow * push
+		fist += (elbow - fist).Unit * (shift or 0.12) -- У катан кулак стоит ровно на рукояти
+		return getArmFrame(base * fist, base * elbow, up)
+	end
+	local rightArm = armFrame(current.fist, current.elbow)
+	local leftArm = armFrame(leftFist, LEFT_ELBOW)
+	local knife = base * CFrame.new(current.knife.Position * VIEW_ZOOM) * current.knife.Rotation
 	local groupFrames = {
 		Blade = knife,
 		Front = knife * getHingeFrame("Front", current.front),
 		Rear = knife * getHingeFrame("Rear", current.rear),
 	}
+
+	-- Керамбит двигается по анимациям из CS
+	if isKarambit then
+		local k = getKarambitPose()
+		-- Анимации уже в студах камеры, общий VIEW_ZOOM добавляется так же, как у бабочки
+		rightArm = armFrame(k.fist, k.elbow)
+		groupFrames.Blade = base * CFrame.new(k.knife.Position * VIEW_ZOOM) * k.knife.Rotation
+	end
+
+	-- Катаны: у каждой руки своя поза
+	if isKatana then
+		local function place(hand)
+			local state = Katana.get(hand)
+			local elbow = hand == "Right" and Katana.ELBOW or Katana.ELBOW * Vector3.new(-1, 1, 1)
+			local config = DUAL_WIELD_CONFIG[hand]
+			local fist = state.pose.Position + config.Position
+			local frame = config.Rotation * state.pose.Rotation * CFrame.Angles(math.rad(state.spin), 0, 0)
+			return armFrame(fist, fist + elbow, 0), base * CFrame.new(fist * VIEW_ZOOM + frame.UpVector * DUAL_WIELD_SLIDE[hand]) * frame
+		end
+		rightArm, groupFrames.Blade = place("Right")
+		leftArm, groupFrames.LeftBlade = place("Left")
+	end
 
 	local movedParts, movedFrames = {}, {}
 	for _, piece in ipairs(armPieces) do
@@ -879,7 +1121,7 @@ RunService:BindToRenderStep("KnifeViewmodel", Enum.RenderPriority.Camera.Value +
 
 	-- В копии нет двойных слоёв, от которых текстура может мигать. Поэтому в руке держим её,
 	-- а исходную модель показываем, только пока копия не готова
-	local isFoldingShown = inspect ~= nil or isFoldingLoaded
+	local isFoldingShown = not isKarambit and not isKatana and (inspect ~= nil or isFoldingLoaded)
 	for _, piece in ipairs(isFoldingShown and knifePieces or foldingPieces) do
 		piece.part.Parent = nil
 	end
@@ -923,7 +1165,17 @@ local function playSwingVisual(tool, attackType, isBackstab)
 	swingSignal.Parent = tool
 	game:GetService("Debris"):AddItem(swingSignal, 1)
 
-	if attackType == "RMB" then
+	if tool:GetAttribute("Katana") then
+		if attackType == "RMB" then
+			Katana.play("cross")
+		else
+			Katana.play("slash", nextSlash == 1 and "Right" or "Left")
+			nextSlash = 3 - nextSlash
+		end
+	elseif tool:GetAttribute("Karambit") then
+		playKarambit(attackType == "RMB" and "stab" or "slash" .. nextSlash)
+		nextSlash = 3 - nextSlash
+	elseif attackType == "RMB" then
 		playAnimation(isBackstab and BACKSTAB or STAB)
 	else
 		playAnimation(SLASHES[nextSlash])
