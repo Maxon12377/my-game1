@@ -2,6 +2,13 @@
 -- Анимации боковых и нижних кнопок: блик, подпрыгивание, свечение рамки, наведение и нажатие
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+
+-- тот же звук клика, что и на рынке
+local click = Instance.new("Sound")
+click.SoundId = "rbxassetid://105197101727313"
+click.Volume = 0.5
+click.Parent = SoundService
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
@@ -14,7 +21,13 @@ end
 
 local buttons = {}
 
-local function setup(button)
+local function setup(button, withSound)
+	if withSound then
+		button.Activated:Connect(function()
+			SoundService:PlayLocalSound(click)
+		end)
+	end
+
 	-- у части кнопок уже есть свой UIScale с наведением и нажатием
 	local scale = button:FindFirstChildOfClass("UIScale")
 	if not scale then
@@ -80,7 +93,7 @@ for _, name in ipairs({ "TopButtonGui", "RouletteButtonGui", "DailyButtonGui", "
 			gui.ChildAdded:Wait()
 			button = gui:FindFirstChildWhichIsA("TextButton")
 		end
-		setup(button)
+		setup(button, true)
 	end)
 end
 
@@ -89,7 +102,8 @@ local main = playerGui:WaitForChild("EggGui"):WaitForChild("Frame")
 local function bottom(child)
 	task.defer(function()
 		if child:IsA("TextButton") and child.Text ~= "" then
-			setup(child)
+			-- у "Инвентаря", "Апгрейда" и "Шансов" звук уже есть
+			setup(child, child.Text:find("Питомцы") ~= nil)
 		end
 	end)
 end
