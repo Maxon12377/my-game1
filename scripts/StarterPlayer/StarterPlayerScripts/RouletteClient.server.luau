@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
 local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
+local Style = require(ReplicatedStorage:WaitForChild("WindowStyle"))
 local remote = ReplicatedStorage:WaitForChild("EggRoulette")
 local eggs = player:WaitForChild("Eggs")
 
@@ -14,8 +15,8 @@ local BLUE = Color3.fromRGB(70, 140, 230)
 local GREEN = Color3.fromRGB(70, 190, 90)
 local RED = Color3.fromRGB(150, 55, 70)
 local GRAY = Color3.fromRGB(95, 90, 110)
-local DARK = Color3.fromRGB(30, 24, 58)
-local CARD = Color3.fromRGB(48, 40, 82)
+local DARK = Color3.fromRGB(22, 16, 52)
+local CARD = Color3.fromRGB(48, 36, 92)
 local SEGMENTS = 120
 
 local function make(class, parent, props)
@@ -44,6 +45,7 @@ local function button(parent, text, position, size, color)
 		Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = Color3.new(1, 1, 1),
 	})
 	round(b)
+	if text ~= "" then Style.button(b) end
 	return b
 end
 
@@ -63,21 +65,21 @@ local panel = make("Frame", gui, {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(400, 570), BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, Active = true,
 })
-round(panel, UDim.new(0, 18))
-make("UIGradient", panel, { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(92, 44, 140), Color3.fromRGB(16, 12, 38)) })
-local border = make("UIStroke", panel, { Color = Color3.fromRGB(190, 120, 255), Thickness = 4 })
+Style.window(panel, "magic")
+local border = panel:FindFirstChildOfClass("UIStroke")
 local panelScale = make("UIScale", panel, {})
 Windows.add(panel)
 
 local function fit()
 	local size = gui.AbsoluteSize
-	panelScale.Scale = math.min(1, (size.X - 16) / 400, (size.Y - 16) / 570)
+	panelScale.Scale = math.min(1, (size.X - 16) / 400, (size.Y - 16) / 640)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 fit()
 
 label(panel, "🔮 УЛУЧШИТЕЛЬ", UDim2.fromOffset(56, 10), UDim2.fromOffset(288, 34))
 local close = button(panel, "X", UDim2.fromOffset(350, 8), UDim2.fromOffset(40, 36), Color3.fromRGB(200, 60, 60))
+Style.close(close)
 
 -- два слота: что кладём и что хотим
 local function slot(x, caption)
@@ -137,6 +139,13 @@ local orb = make("Frame", wheel, {
 	BackgroundColor3 = Color3.fromRGB(30, 20, 60), BorderSizePixel = 0,
 })
 round(orb, UDim.new(1, 0))
+-- блики хрустального шара
+for _, glint in ipairs({ { 24, 22, 34, 18 }, { 20, 46, 10, 10 } }) do
+	round(make("Frame", orb, {
+		Position = UDim2.fromOffset(glint[1], glint[2]), Size = UDim2.fromOffset(glint[3], glint[4]), Rotation = -38,
+		BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.72, BorderSizePixel = 0,
+	}), UDim.new(1, 0))
+end
 local orbStroke = make("UIStroke", orb, { Color = GRAY, Thickness = 4 })
 local chanceLabel = label(orb, "", UDim2.fromOffset(20, 40), UDim2.fromOffset(110, 46))
 local moodLabel = label(orb, "", UDim2.fromOffset(15, 92), UDim2.fromOffset(120, 20))
