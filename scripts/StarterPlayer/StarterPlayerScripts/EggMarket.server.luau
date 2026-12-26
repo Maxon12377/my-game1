@@ -440,79 +440,81 @@ local open = button(gui, "💰 Рынок", UDim2.fromOffset(12, 102), UDim2.fro
 		render()
 	end
 end)
--- ===== КРАСИВАЯ КНОПКА РЫНКА: перелив, свечение, блик и искорки =====
+-- ===== ЛАРЁК: кнопка рынка с навесом и яйцами на прилавке, крутящаяся монетка =====
 do
-	local RunService = game:GetService("RunService")
-	local white = Color3.new(1, 1, 1)
+	local WOOD, DEEP = Color3.fromRGB(176, 108, 58), Color3.fromRGB(95, 52, 28)
+	local RED, PALE = Color3.fromRGB(232, 70, 70), Color3.fromRGB(255, 244, 220)
+	local ROUND = UDim.new(1, 0)
 
-	local function corner(object, radius)
-		local found = object:FindFirstChildOfClass("UICorner") or make("UICorner", object, {})
-		found.CornerRadius = UDim.new(0, radius)
+	local function part(x, y, w, h, color, z, radius)
+		local object = make("Frame", open, {
+			Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h),
+			BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = z,
+		})
+		if radius then make("UICorner", object, { CornerRadius = radius }) end
+		return object
 	end
-	corner(open, 14)
 
-	local border = make("UIStroke", open, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = white, Thickness = 3.5 })
-	local borderColors = make("UIGradient", border, {})
+	open.Text, open.BackgroundTransparency = "", 1
+	open.Position, open.Size = UDim2.fromOffset(104, 108), UDim2.fromOffset(98, 88)
 
-	-- мягкое свечение вокруг кнопки
-	local halo = make("Frame", open, { Position = UDim2.fromOffset(-5, -5), Size = UDim2.new(1, 10, 1, 10), BackgroundTransparency = 1 })
-	corner(halo, 18)
-	local glow = make("UIStroke", halo, { Color = white, Thickness = 4, Transparency = 0.7 })
-	local glowColors = make("UIGradient", glow, {})
+	part(7, 16, 7, 56, DEEP, 1)
+	part(84, 16, 7, 56, DEEP, 1)
+	local goods = {}
+	for i, id in ipairs({ 20, 27, 14 }) do
+		goods[i] = make("ImageLabel", open, {
+			Position = UDim2.fromOffset(i * 22 - 8, 25), Size = UDim2.fromOffset(32, 32), BackgroundTransparency = 1, ZIndex = 2,
+		})
+		Config.apply(goods[i], id)
+	end
+	local counter = part(1, 52, 96, 36, WOOD, 3, UDim.new(0, 8))
+	make("UIStroke", counter, { Color = DEEP, Thickness = 2.5 })
+	local sign = label(open, "РЫНОК", UDim2.fromOffset(8, 58), UDim2.fromOffset(82, 24), PALE)
+	sign.ZIndex, sign.TextStrokeTransparency, sign.TextStrokeColor3 = 4, 0, DEEP
+	for i = 0, 4 do -- полосатый навес с фестонами
+		local color = i % 2 == 0 and RED or PALE
+		part(i * 20 - 1, 10, 20, 20, color, 4, ROUND)
+		part(i * 20 - 1, 2, 20, 18, color, 5)
+	end
+	part(-4, -3, 106, 9, DEEP, 6, ROUND)
 
-	-- блик
-	local shine = make("Frame", open, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = white, BorderSizePixel = 0 })
-	corner(shine, 14)
-	local light = make("UIGradient", shine, {
-		Rotation = 20,
-		Offset = Vector2.new(-1, 0),
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.4, 1),
-			NumberSequenceKeypoint.new(0.5, 0.45),
-			NumberSequenceKeypoint.new(0.6, 1),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-	})
-	TweenService:Create(light,
-		TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 2),
-		{ Offset = Vector2.new(1, 0) }):Play()
+	local scale = make("UIScale", open, {})
+	local function to(value)
+		TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = value }):Play()
+	end
+	open.MouseEnter:Connect(function() to(1.07) end)
+	open.MouseLeave:Connect(function() to(1) end)
+	open.MouseButton1Down:Connect(function() to(0.93) end)
+	open.MouseButton1Up:Connect(function() to(1.07) end)
 
-	-- цвета плавно перетекают по рамке, без резких стыков
-	RunService.RenderStepped:Connect(function()
-		local time = os.clock()
-		local points = {}
-		for i = 0, 8 do
-			local hue = (i / 8 * 0.7 - time * 0.18) % 1
-			table.insert(points, ColorSequenceKeypoint.new(i / 8, Color3.fromHSV(hue, 0.6, 1)))
+	task.spawn(function() -- яйца по очереди подпрыгивают
+		while true do
+			task.wait(3)
+			for _, egg in ipairs(goods) do
+				TweenService:Create(egg, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true),
+					{ Position = egg.Position - UDim2.fromOffset(0, 8) }):Play()
+				task.wait(0.14)
+			end
 		end
-		local colors = ColorSequence.new(points)
-		borderColors.Color = colors
-		glowColors.Color = colors
-		glow.Transparency = 0.65 + math.sin(time * 2.5) * 0.2
 	end)
 
-	-- искорки, вспыхивающие по краям
-	task.spawn(function()
-		while true do
-			task.wait(0.35)
-			local star = make("TextLabel", open, {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(math.random(3, 97) / 100, math.random(0, 1)),
-				Size = UDim2.fromOffset(4, 4),
-				BackgroundTransparency = 1,
-				Text = "✦",
-				TextScaled = true,
-				TextColor3 = Color3.fromRGB(255, 250, 200),
-			})
-			local grow = TweenService:Create(star,
-				TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, true),
-				{ Size = UDim2.fromOffset(18, 18), Rotation = 90 })
-			grow.Completed:Connect(function()
-				star:Destroy()
-			end)
-			grow:Play()
-		end
+	coinsLabel.Position, coinsLabel.Size = UDim2.fromOffset(12, 58), UDim2.fromOffset(190, 38)
+	coinsLabel:FindFirstChildOfClass("UICorner").CornerRadius = ROUND
+	make("UIStroke", coinsLabel, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = GOLD, Thickness = 2.5 })
+	coin.AnchorPoint, coin.Position = Vector2.new(0.5, 0.5), UDim2.new(0, 22, 0.5, 0)
+
+	local previous = coins.Value
+	coins.Changed:Connect(function(value)
+		local gain = value - previous
+		previous = value
+		if gain <= 0 then return end
+		TweenService:Create(coin, TweenInfo.new(0.14, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 1, true),
+			{ Size = UDim2.fromOffset(4, 28) }):Play()
+		local plus = label(gui, "+" .. gain, UDim2.fromOffset(136, 66), UDim2.fromOffset(62, 22), GOLD)
+		plus.TextStrokeTransparency, plus.ZIndex = 0, 5
+		TweenService:Create(plus, TweenInfo.new(0.9),
+			{ Position = UDim2.fromOffset(136, 38), TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		task.delay(0.9, function() plus:Destroy() end)
 	end)
 end
 
