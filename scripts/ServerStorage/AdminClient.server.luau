@@ -6,9 +6,11 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
 local PetConfig = require(ReplicatedStorage:WaitForChild("PetConfig"))
+local Style = require(ReplicatedStorage:WaitForChild("WindowStyle"))
 local remote = ReplicatedStorage:WaitForChild("AdminPanel")
 local player = Players.LocalPlayer
 local gui = script.Parent
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 local function make(class, parent, props)
 	local object = Instance.new(class)
@@ -37,8 +39,7 @@ local panel = make("Frame", gui, {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(380, 434),
 	BackgroundColor3 = Color3.fromRGB(22, 17, 40), Visible = false, Active = true,
 })
-make("UICorner", panel, {})
-make("UIStroke", panel, { Color = RED, Thickness = 3 })
+Style.window(panel, "terminal", { plate = false, radius = 12 })
 local scale = make("UIScale", panel, {})
 
 local function flip()
