@@ -216,12 +216,12 @@ local function fillProfile(data)
 
 	-- самое редкое яйцо = с наименьшим шансом выпадения
 	local total, found, best = 0, 0, nil
-	local byRarity = { 0, 0, 0, 0 }
+	local byRarity = { 0, 0, 0, 0, 0 }
 	for id, count in ipairs(data.eggs) do
 		if count > 0 then
 			total += count
 			found += 1
-			local row = math.floor((id - 1) / 8) + 1
+			local row = math.min(5, math.floor((id - 1) / 8) + 1)
 			byRarity[row] += 1
 			if not best or Config.EGGS[id].weight < Config.EGGS[best].weight then best = id end
 		end
@@ -304,15 +304,15 @@ local function fillProfile(data)
 		rarity.TextColor3 = info.rarity.color
 	end
 
-	local progress = card(body, 5, 154)
-	label(progress, "Коллекция: " .. found .. " / 32", UDim2.fromOffset(10, 8), UDim2.new(1, -20, 0, 22))
-	bar(progress, UDim2.fromOffset(12, 36), UDim2.new(1, -24, 0, 14), found / 32, GREEN)
+	local progress = card(body, 5, 178)
+	label(progress, "Коллекция: " .. found .. " / " .. #Config.EGGS, UDim2.fromOffset(10, 8), UDim2.new(1, -20, 0, 22))
+	bar(progress, UDim2.fromOffset(12, 36), UDim2.new(1, -24, 0, 14), found / #Config.EGGS, GREEN)
 	for i, rarity in ipairs(Config.RARITIES) do
 		local y = 36 + i * 24
 		local name = label(progress, rarity.name, UDim2.fromOffset(12, y), UDim2.fromOffset(100, 18), Enum.TextXAlignment.Left)
 		name.TextColor3 = rarity.color
-		bar(progress, UDim2.fromOffset(120, y + 3), UDim2.new(1, -176, 0, 12), byRarity[i] / 8, rarity.color)
-		label(progress, byRarity[i] .. "/8", UDim2.new(1, -48, 0, y), UDim2.fromOffset(36, 18))
+		bar(progress, UDim2.fromOffset(120, y + 3), UDim2.new(1, -176, 0, 12), byRarity[i] / (i == 5 and 10 or 8), rarity.color)
+		label(progress, byRarity[i] .. "/" .. (i == 5 and 10 or 8), UDim2.new(1, -48, 0, y), UDim2.fromOffset(36, 18))
 	end
 
 	local hint = label(card(body, 6, 30), "Нажми на яйцо, чтобы узнать название", UDim2.fromOffset(6, 5), UDim2.new(1, -12, 0, 20))
