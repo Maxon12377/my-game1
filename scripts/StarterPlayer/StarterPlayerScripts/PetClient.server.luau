@@ -7,6 +7,7 @@ local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
 local PetConfig = require(ReplicatedStorage:WaitForChild("PetConfig"))
 local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
+local Style = require(ReplicatedStorage:WaitForChild("WindowStyle"))
 local openRemote = ReplicatedStorage:WaitForChild("PetOpen")
 local equipRemote = ReplicatedStorage:WaitForChild("PetEquip")
 local claimRemote = ReplicatedStorage:WaitForChild("PetClaim")
@@ -14,7 +15,7 @@ local eggs = player:WaitForChild("Eggs")
 local taps = player:WaitForChild("leaderstats"):WaitForChild("Тапы")
 local pets = player:WaitForChild("Pets")
 
-local DARK = Color3.fromRGB(30, 24, 58)
+local DARK = Color3.fromRGB(24, 42, 52)
 local PINK = Color3.fromRGB(215, 80, 150)
 local WHITE = Color3.new(1, 1, 1)
 
@@ -35,7 +36,7 @@ local function text(class, parent, value, position, size, color)
 	return make(class, parent, {
 		Text = value, Position = position, Size = size, BackgroundTransparency = 1,
 		BackgroundColor3 = color or DARK,
-		Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = WHITE,
+		Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = WHITE, TextStrokeTransparency = 0.6,
 	})
 end
 
@@ -58,22 +59,20 @@ local panel = make("Frame", screen("PetGui", 9), {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(400, 570), BackgroundColor3 = WHITE, Visible = false, Active = true,
 })
-make("UICorner", panel, { CornerRadius = UDim.new(0, 18) })
-make("UIGradient", panel, { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(128, 52, 120), Color3.fromRGB(18, 13, 40)) })
-make("UIStroke", panel, { Color = PINK, Thickness = 4 })
+Style.window(panel, "pets")
 local panelScale = make("UIScale", panel, {})
 Windows.add(panel)
 
 local function panelFit()
 	local size = panel.Parent.AbsoluteSize
-	return math.min(1, (size.X - 16) / 400, (size.Y - 16) / 570)
+	return math.min(1, (size.X - 16) / 400, (size.Y - 16) / 640)
 end
 panel.Parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() panelScale.Scale = panelFit() end)
 
 text("TextLabel", panel, "🐾 ПИТОМЦЫ", UDim2.fromOffset(56, 10), UDim2.fromOffset(288, 36)).TextStrokeTransparency = 0.3
 local close = text("TextButton", panel, "X", UDim2.fromOffset(350, 8), UDim2.fromOffset(40, 38), Color3.fromRGB(215, 55, 55))
 close.BackgroundTransparency = 0
-round(close)
+Style.close(close)
 
 -- ===== 2.5D ПРОСМОТР: стопка копий картинки, которую можно крутить =====
 local openViewer
@@ -90,21 +89,20 @@ do
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(360, 500), BackgroundColor3 = WHITE, Active = true,
 	})
-	make("UICorner", window, { CornerRadius = UDim.new(0, 18) })
-	make("UIGradient", window, { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(96, 62, 150), Color3.fromRGB(18, 13, 40)) })
-	local border = make("UIStroke", window, { Color = PINK, Thickness = 4 })
+	Style.window(window, "showcase")
+	local border = window:FindFirstChildOfClass("UIStroke")
 	local scale = make("UIScale", window, {})
 
 	local name = text("TextLabel", window, "", UDim2.fromOffset(56, 14), UDim2.fromOffset(248, 32))
 	local kind = text("TextLabel", window, "", UDim2.fromOffset(40, 50), UDim2.fromOffset(280, 20))
 	local close = text("TextButton", window, "X", UDim2.fromOffset(310, 10), UDim2.fromOffset(40, 38), Color3.fromRGB(215, 55, 55))
 	close.BackgroundTransparency = 0
-	round(close)
+	Style.close(close)
 	text("TextLabel", window, "Крути мышкой или пальцем", UDim2.fromOffset(30, 470), UDim2.fromOffset(300, 18))
 
 	local wear = text("TextButton", window, "", UDim2.fromOffset(80, 414), UDim2.fromOffset(200, 46), DARK)
 	wear.BackgroundTransparency = 0
-	round(wear)
+	Style.button(wear)
 	make("UIPadding", wear, { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) })
 	local viewed
 	local function updateWear()
@@ -270,14 +268,14 @@ do
 end
 
 -- ===== ДВЕ ВКЛАДКИ: коллекция и свои питомцы =====
-local TAB_OFF = Color3.fromRGB(58, 46, 96)
+local TAB_OFF = Color3.fromRGB(48, 100, 100)
 local GRAY = Color3.fromRGB(105, 98, 128)
 local PURPLE = PetConfig.EXCLUSIVE_COLOR
 
 local function tabButton(x)
 	local b = text("TextButton", panel, "", UDim2.fromOffset(x, 54), UDim2.fromOffset(184, 38), TAB_OFF)
 	b.BackgroundTransparency = 0
-	round(b)
+	Style.button(b)
 	make("UIPadding", b, { PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) })
 	return b
 end
@@ -516,7 +514,7 @@ local ORANGE = Color3.fromRGB(255, 160, 70)
 local BLUE = Color3.fromRGB(70, 140, 230)
 local GREEN = Color3.fromRGB(70, 190, 90)
 local GRAY = Color3.fromRGB(95, 90, 110)
-local CARD = Color3.fromRGB(48, 40, 82)
+local CARD = Style.THEMES.machine.card
 local YELLOW = Color3.fromRGB(255, 225, 120)
 
 local function corner(object, radius)
@@ -527,16 +525,11 @@ local function outline(object, color, thickness)
 	return make("UIStroke", object, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = color, Thickness = thickness })
 end
 
-local function gradient(object, top, bottom)
-	make("UIGradient", object, { Rotation = 90, Color = ColorSequence.new(top, bottom) })
-end
-
 -- кнопка с отступами, чтобы текст не упирался в края
 local function pill(parent, value, position, size, color)
 	local b = text("TextButton", parent, value, position, size, color)
 	b.BackgroundTransparency = 0
-	corner(b, UDim.new(0, 12))
-	gradient(b, WHITE, Color3.fromRGB(180, 180, 195))
+	Style.button(b)
 	make("UIPadding", b, { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) })
 	return b
 end
@@ -552,15 +545,13 @@ local incPanel = make("Frame", screen("IncubatorGui", 9), {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(400, 570), BackgroundColor3 = WHITE, Visible = false, Active = true,
 })
-corner(incPanel, UDim.new(0, 18))
-gradient(incPanel, Color3.fromRGB(128, 66, 58), Color3.fromRGB(20, 14, 38))
-outline(incPanel, ORANGE, 4)
+Style.window(incPanel, "machine")
 Windows.add(incPanel)
 
 local incScale = make("UIScale", incPanel, {})
 local function fit()
 	local size = incPanel.Parent.AbsoluteSize
-	return math.min(1, (size.X - 16) / 400, (size.Y - 16) / 570)
+	return math.min(1, (size.X - 16) / 400, (size.Y - 16) / 640)
 end
 incPanel.Parent:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 	incScale.Scale = fit()
@@ -568,8 +559,11 @@ end)
 
 text("TextLabel", incPanel, "🥚 ИНКУБАТОР", UDim2.fromOffset(56, 12), UDim2.fromOffset(288, 36)).TextStrokeTransparency = 0.3
 local incClose = pill(incPanel, "X", UDim2.fromOffset(350, 10), UDim2.fromOffset(40, 38), Color3.fromRGB(215, 55, 55))
+incClose:FindFirstChildOfClass("UIPadding"):Destroy()
+Style.close(incClose)
 local status = text("TextLabel", incPanel, "", UDim2.fromOffset(20, 52), UDim2.fromOffset(360, 18))
-status.TextColor3 = YELLOW
+status.TextColor3 = Color3.fromRGB(70, 40, 20)
+status.TextStrokeTransparency = 1
 
 local slots = {}
 local openPicker -- описана ниже
