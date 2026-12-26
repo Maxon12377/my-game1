@@ -6,13 +6,14 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
 local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
+local Style = require(ReplicatedStorage:WaitForChild("WindowStyle"))
 local PetConfig = require(ReplicatedStorage:WaitForChild("PetConfig"))
 local levelRemote = ReplicatedStorage:WaitForChild("EggLevelUp")
 local taps = player:WaitForChild("leaderstats"):WaitForChild("Тапы")
 
 local GOLD = Color3.fromRGB(240, 180, 45)
 local DARK = Color3.fromRGB(45, 40, 66)
-local CARD = Color3.fromRGB(48, 40, 82)
+local CARD = Style.THEMES.space.card
 local YELLOW = Color3.fromRGB(255, 225, 120)
 local BLACK = Color3.new(0, 0, 0)
 
@@ -116,10 +117,6 @@ local PURPLE = Color3.fromRGB(170, 110, 240)
 local INCUBATOR = PetConfig.INCUBATOR_LEVEL
 local EVERY = PetConfig.GIFT_EVERY
 
-local function gradient(object, top, bottom)
-	return make("UIGradient", object, { Rotation = 90, Color = ColorSequence.new(top, bottom) })
-end
-
 local function card(parent, y, h, border)
 	local frame = make("Frame", parent, { Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(376, h), BackgroundColor3 = CARD })
 	round(frame, 12)
@@ -132,15 +129,13 @@ local panel = make("Frame", gui, {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(400, 570), BackgroundColor3 = WHITE, Visible = false, Active = true,
 })
-round(panel, 18)
-gradient(panel, Color3.fromRGB(94, 58, 140), Color3.fromRGB(18, 13, 40))
-stroke(panel, GOLD, 4)
+Style.window(panel, "space")
 local panelScale = make("UIScale", panel, {})
 Windows.add(panel)
 
 local function fit()
 	local size = gui.AbsoluteSize
-	return math.min(1, (size.X - 16) / 400, (size.Y - 16) / 570)
+	return math.min(1, (size.X - 16) / 400, (size.Y - 16) / 640)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() panelScale.Scale = fit() end)
 
@@ -150,7 +145,7 @@ local close = make("TextButton", panel, {
 	BackgroundColor3 = Color3.fromRGB(215, 55, 55), TextColor3 = WHITE,
 	Font = Enum.Font.FredokaOne, TextScaled = true,
 })
-round(close)
+Style.close(close)
 
 local circle = make("Frame", panel, {
 	Position = UDim2.fromOffset(162, 54), Size = UDim2.fromOffset(76, 76), BackgroundColor3 = CARD,
@@ -277,8 +272,8 @@ levelRemote.OnClientEvent:Connect(function(level, coins, gift)
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -160),
 		Size = UDim2.fromOffset(280, gift and 140 or 68), BackgroundColor3 = DARK,
 	})
-	round(toast, 14)
-	stroke(toast, gift and PURPLE or GOLD, 3)
+	Style.banner(toast, "space")
+	toast:FindFirstChildOfClass("UIStroke").Color = gift and PURPLE or GOLD
 	text(toast, "⭐ Уровень " .. level .. "!", 10, 8, 260, 28)
 	text(toast, "+" .. coins .. " монет", 10, 40, 260, 20).TextColor3 = YELLOW
 	if gift then
