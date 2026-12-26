@@ -10,6 +10,7 @@ local Donate = require(ReplicatedStorage:WaitForChild("DonateConfig"))
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
 local PetConfig = require(ReplicatedStorage:WaitForChild("PetConfig"))
 local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
+local Style = require(ReplicatedStorage:WaitForChild("WindowStyle"))
 local player = Players.LocalPlayer
 
 -- бусты влияют на шансы: где платные случайные предметы запрещены, магазина нет
@@ -172,12 +173,13 @@ local panel = make("Frame", gui, {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(400, 560),
 	BackgroundColor3 = Color3.fromRGB(30, 22, 55), Visible = false, Active = true,
 })
-make("UICorner", panel, { CornerRadius = UDim.new(0, 18) })
-make("UIStroke", panel, { Color = Color3.fromRGB(255, 90, 170), Thickness = 4 })
+Style.window(panel, "treasure")
 local scale = make("UIScale", panel, {})
 Windows.add(panel)
 text("TextLabel", panel, "💎 МАГАЗИН 💎", 60, 10, 280, 36).TextColor3 = GOLD
-text("TextButton", panel, "X", 350, 8, 40, 38, Color3.fromRGB(215, 55, 55)).Activated:Connect(function() panel.Visible = false end)
+local close = text("TextButton", panel, "X", 350, 8, 40, 38, Color3.fromRGB(215, 55, 55))
+Style.close(close)
+close.Activated:Connect(function() panel.Visible = false end)
 
 local list = make("ScrollingFrame", panel, {
 	Position = UDim2.fromOffset(8, 54), Size = UDim2.fromOffset(384, 498), BackgroundTransparency = 1, BorderSizePixel = 0,
@@ -292,6 +294,7 @@ for order, offer in ipairs(offers) do
 		badge.Rotation = 4
 	end
 	local button = text("TextButton", frame, "...", 256, height - 58, 102, 46, GREEN)
+	Style.button(button)
 	make("UIStroke", button, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = WHITE, Thickness = 2 })
 	if hero then pulse(button, 1.07, 0.6) end
 	button.Activated:Connect(function() buy(offer) end)
@@ -311,7 +314,7 @@ end
 
 -- настоящие шансы, которые меняют покупки
 local odds = make("TextLabel", list, {
-	LayoutOrder = 1000, Size = UDim2.fromOffset(368, 150), BackgroundColor3 = Color3.fromRGB(18, 13, 35),
+	LayoutOrder = 1000, Size = UDim2.fromOffset(368, 150), BackgroundColor3 = Style.THEMES.treasure.card,
 	Font = Enum.Font.GothamMedium, TextSize = 13, TextColor3 = WHITE, TextWrapped = true,
 })
 make("UICorner", odds, {})
@@ -340,7 +343,7 @@ local function show()
 	updateOdds()
 	refresh()
 	local screen = gui.AbsoluteSize
-	local fit = math.min(1, (screen.X - 16) / 400, (screen.Y - 16) / 560)
+	local fit = math.min(1, (screen.X - 16) / 400, (screen.Y - 16) / 630)
 	scale.Scale = fit * 0.75
 	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = fit }):Play()
 end
