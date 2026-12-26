@@ -53,11 +53,9 @@ end
 
 -- ===================== Storage =====================
 local INV_STORE = "EconomyInventory_v1"
-local SESS_STORE = "EconomySessions_v1"
 local SESSION_TTL = 10 -- короткое окно: быстрые рестарты в Studio не ждут 30 сек
 
 local invStore = DataStoreService:GetDataStore(INV_STORE)
-local sessStore = DataStoreService:GetDataStore(SESS_STORE)
 
 local cache: { [number]: PlayerEconomy } = {}
 local userMutex: { [number]: Mutex } = {}
@@ -250,27 +248,36 @@ local function buildEconomy(data: any?, userId: number, sessionId: string): Play
 end
 
 -- ===================== Session lock =====================
-local function claimSession(userId: number, sessionId: string): boolean
+-- Сессия захватывается штампом прямо в сейв инвентаря: payload.session =
+-- { id = sessionId, started = now }. Раньше сессия жила в отдельном сторе,
+-- а в сейве оставался чужой sessionId, и persist() нового сервера всегда
+-- отменял запись (transform возвращал nil) — яйца/монеты не сохранялись.
+local function claimSession(userId: number, sessionId: string, pe: PlayerEconomy): boolean
 	if shuttingDown then
 		return false
 	end
-	local key = "sess_" .. userId
-	-- Один UpdateAsync = один запрос вместо пары Get+Set. Если сессию ещё
-	-- держит предыдущий сервер (например, быстрый Stop -> Play в Studio),
-	-- один раз дожидаемся истечения TTL, а не долбим DataStore повторами.
+	local key = "inv_" .. userId
 	for attempt = 1, 3 do
 		local result: any = nil
 		local ok = pcall(function()
-			result = sessStore:UpdateAsync(key, function(old: any?)
+			result = invStore:UpdateAsync(key, function(old: any?)
 				local now = os.time()
-				if type(old) == "table" and type(old.id) == "string" and old.id ~= sessionId
-					and type(old.started) == "number" and (now - old.started) < SESSION_TTL then
-					return old -- занято: без изменений, по started посчитаем ожидание
+				if type(old) == "table" and type(old.session) == "table"
+					and type(old.session.id) == "string" and old.session.id ~= sessionId
+					and type(old.session.started) == "number" and (now - old.session.started) < SESSION_TTL then
+					return old -- занято другим сервером: без изменений, по started посчитаем ожидание
 				end
-				return { id = sessionId, started = now }
+				if type(old) == "table" then
+					old.session = { id = sessionId, started = now }
+					return old
+				end
+				-- Новый игрок: стартовый payload
+				local payload = serialize(pe)
+				payload.session = { id = sessionId, started = now }
+				return payload
 			end)
 		end)
-		if ok and type(result) == "table" and result.id == sessionId then
+		if ok and type(result) == "table" and type(result.session) == "table" and result.session.id == sessionId then
 			return true
 		end
 		if shuttingDown then
@@ -278,8 +285,8 @@ local function claimSession(userId: number, sessionId: string): boolean
 		end
 		if attempt < 3 then
 			local remaining = 1
-			if type(result) == "table" and type(result.started) == "number" then
-				remaining = SESSION_TTL - (os.time() - result.started) + 1
+			if type(result) == "table" and type(result.session) == "table" and type(result.session.started) == "number" then
+				remaining = SESSION_TTL - (os.time() - result.session.started) + 1
 			end
 			task.wait(math.clamp(remaining, 1, SESSION_TTL + 2))
 		end
@@ -439,7 +446,7 @@ local function loadPlayerEconomy(player: Player): PlayerEconomy
 	pe._readOnly = true
 	cache[userId] = pe
 	userMutex[userId] = newMutex()
-	if okGet and claimSession(userId, sessionId) then
+	if okGet and claimSession(userId, sessionId, pe) then
 		pe._readOnly = false
 	end
 	syncClickerCounts(userId)
