@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
+local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
 local levelRemote = ReplicatedStorage:WaitForChild("EggLevelUp")
 local taps = player:WaitForChild("leaderstats"):WaitForChild("Тапы")
 
@@ -81,6 +82,7 @@ local panel = make("Frame", gui, {
 round(panel, 18)
 stroke(panel, GOLD, 4)
 local panelScale = make("UIScale", panel, {})
+Windows.add(panel)
 
 local function fit()
 	local size = gui.AbsoluteSize
