@@ -440,7 +440,14 @@ local open = button(gui, "💰 Рынок", UDim2.fromOffset(12, 102), UDim2.fro
 		render()
 	end
 end)
-make("UIStroke", open, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.fromRGB(80, 50, 20), Thickness = 3 })
+-- радужная обводка, которая крутится по кругу
+local rainbow = make("UIStroke", open, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.new(1, 1, 1), Thickness = 5 })
+local points = {}
+for i = 0, 6 do
+	table.insert(points, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV((i % 6) / 6, 0.9, 1)))
+end
+local spin = make("UIGradient", rainbow, { Color = ColorSequence.new(points) })
+TweenService:Create(spin, TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = 360 }):Play()
 
 coins.Changed:Connect(refresh)
 player:GetAttributeChangedSignal("Luck"):Connect(refresh)
