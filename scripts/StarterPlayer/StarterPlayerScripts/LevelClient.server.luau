@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
 local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
+local PetConfig = require(ReplicatedStorage:WaitForChild("PetConfig"))
 local levelRemote = ReplicatedStorage:WaitForChild("EggLevelUp")
 local taps = player:WaitForChild("leaderstats"):WaitForChild("Тапы")
 
@@ -74,12 +75,30 @@ end
 local badgeFill, badgeCaption = bar(badge, 10, 30, 150, 15)
 
 -- ===== окно уровней =====
+local WHITE = Color3.new(1, 1, 1)
+local GREEN = Color3.fromRGB(80, 200, 110)
+local PURPLE = Color3.fromRGB(170, 110, 240)
+local INCUBATOR = PetConfig.INCUBATOR_LEVEL
+local EVERY = PetConfig.GIFT_EVERY
+
+local function gradient(object, top, bottom)
+	return make("UIGradient", object, { Rotation = 90, Color = ColorSequence.new(top, bottom) })
+end
+
+local function card(parent, y, h, border)
+	local frame = make("Frame", parent, { Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(376, h), BackgroundColor3 = CARD })
+	round(frame, 12)
+	stroke(frame, border, 2)
+	return frame
+end
+
 local gui = screen("LevelGui", 9)
 local panel = make("Frame", gui, {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(400, 570), BackgroundColor3 = Color3.fromRGB(30, 24, 58), Visible = false, Active = true,
+	Size = UDim2.fromOffset(400, 570), BackgroundColor3 = WHITE, Visible = false, Active = true,
 })
 round(panel, 18)
+gradient(panel, Color3.fromRGB(94, 58, 140), Color3.fromRGB(18, 13, 40))
 stroke(panel, GOLD, 4)
 local panelScale = make("UIScale", panel, {})
 Windows.add(panel)
@@ -90,30 +109,63 @@ local function fit()
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() panelScale.Scale = fit() end)
 
-text(panel, "⭐ УРОВЕНЬ", 56, 12, 288, 32)
+text(panel, "⭐ УРОВЕНЬ", 56, 12, 288, 34).TextStrokeTransparency = 0.3
 local close = make("TextButton", panel, {
 	Text = "X", Position = UDim2.fromOffset(350, 8), Size = UDim2.fromOffset(40, 36),
-	BackgroundColor3 = Color3.fromRGB(200, 60, 60), TextColor3 = Color3.new(1, 1, 1),
+	BackgroundColor3 = Color3.fromRGB(215, 55, 55), TextColor3 = WHITE,
 	Font = Enum.Font.FredokaOne, TextScaled = true,
 })
 round(close)
 
 local circle = make("Frame", panel, {
-	Position = UDim2.fromOffset(155, 56), Size = UDim2.fromOffset(90, 90), BackgroundColor3 = CARD,
+	Position = UDim2.fromOffset(162, 54), Size = UDim2.fromOffset(76, 76), BackgroundColor3 = CARD,
 })
-round(circle, 45)
-stroke(circle, GOLD, 5)
-local bigLevel = text(circle, "", 15, 20, 60, 50)
-local mainFill, mainCaption = bar(panel, 20, 158, 360, 24)
-local nextText = text(panel, "", 20, 190, 360, 22)
+round(circle, 38)
+-- переливающееся золотое кольцо вокруг уровня
+local ring = make("UIStroke", circle, { Color = WHITE, Thickness = 5 })
+local shimmer = make("UIGradient", ring, {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, GOLD),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 250, 200)),
+		ColorSequenceKeypoint.new(1, GOLD),
+	}),
+})
+TweenService:Create(shimmer, TweenInfo.new(3, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = 360 }):Play()
+local bigLevel = text(circle, "", 10, 14, 56, 48)
+
+local mainFill, mainCaption = bar(panel, 20, 140, 360, 22)
+local nextText = text(panel, "", 20, 166, 360, 18)
 nextText.TextColor3 = YELLOW
-text(panel, "Следующие уровни", 20, 224, 360, 20)
+
+-- что может выпасть за 5-й уровень
+local giftCard = card(panel, 190, 110, PURPLE)
+local giftTitle = text(giftCard, "", 10, 6, 356, 20)
+local eggRow = make("ScrollingFrame", giftCard, {
+	Position = UDim2.fromOffset(8, 30), Size = UDim2.fromOffset(360, 76), BackgroundTransparency = 1, BorderSizePixel = 0,
+	ScrollBarThickness = 4, ScrollingDirection = Enum.ScrollingDirection.X,
+	AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(),
+})
+make("UIListLayout", eggRow, { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+for i, gift in ipairs(PetConfig.GIFTS) do
+	local egg = Config.EGGS[gift.eggId]
+	local cell = make("Frame", eggRow, { Size = UDim2.fromOffset(58, 62), LayoutOrder = i, BackgroundColor3 = egg.rarity.color:Lerp(CARD, 0.7) })
+	round(cell, 8)
+	stroke(cell, egg.rarity.color, 2)
+	local image = make("ImageLabel", cell, { Position = UDim2.fromOffset(4, 6), Size = UDim2.fromOffset(50, 50), BackgroundTransparency = 1 })
+	Config.apply(image, gift.eggId)
+end
+
+local incCard = card(panel, 308, 34, Color3.fromRGB(255, 160, 70))
+local incText = text(incCard, "", 10, 7, 356, 20)
+
+text(panel, "Следующие уровни", 20, 348, 360, 18)
 
 local list = make("ScrollingFrame", panel, {
-	Position = UDim2.fromOffset(12, 252), Size = UDim2.fromOffset(376, 306), BackgroundTransparency = 1,
+	Position = UDim2.fromOffset(12, 372), Size = UDim2.fromOffset(376, 186), BackgroundTransparency = 1,
 	BorderSizePixel = 0, ScrollBarThickness = 5, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
 })
 make("UIListLayout", list, { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+make("UIPadding", list, { PaddingTop = UDim.new(0, 2), PaddingLeft = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2) })
 
 local listLevel = 0
 local function fillList(level)
@@ -123,12 +175,24 @@ local function fillList(level)
 		if child:IsA("Frame") then child:Destroy() end
 	end
 	for n = level + 1, math.min(Config.MAX_LEVEL, level + 15) do
-		local row = make("Frame", list, { Size = UDim2.fromOffset(364, 40), LayoutOrder = n, BackgroundColor3 = CARD })
+		local extra = {}
+		if n % EVERY == 0 then table.insert(extra, "🎁 зелёное или синее яйцо") end
+		if n == INCUBATOR then table.insert(extra, "🔓 инкубатор") end
+		local special = #extra > 0
+		local row = make("Frame", list, {
+			Size = UDim2.fromOffset(362, special and 58 or 40), LayoutOrder = n,
+			BackgroundColor3 = special and Color3.fromRGB(84, 52, 130) or CARD,
+		})
 		round(row)
+		if special then
+			stroke(row, n % EVERY == 0 and PURPLE or GREEN, 2)
+			text(row, table.concat(extra, " + "), 12, 34, 338, 18, Enum.TextXAlignment.Left).TextColor3 = Color3.fromRGB(190, 255, 210)
+		end
 		text(row, "Уровень " .. n, 12, 10, 120, 20, Enum.TextXAlignment.Left)
 		text(row, Config.levelStart(n) .. " тапов", 135, 12, 130, 16).TextTransparency = 0.3
-		text(row, "+" .. Config.levelReward(n) .. " 💰", 270, 9, 82, 22, Enum.TextXAlignment.Right).TextColor3 = YELLOW
+		text(row, "+" .. Config.levelReward(n) .. " 💰", 268, 9, 82, 22, Enum.TextXAlignment.Right).TextColor3 = YELLOW
 	end
+	list.CanvasPosition = Vector2.zero
 end
 
 local function update()
@@ -148,6 +212,9 @@ local function update()
 	mainCaption.Text = badgeCaption.Text
 	nextText.Text = maxed and "Максимальный уровень!"
 		or ("За уровень " .. (level + 1) .. ": +" .. Config.levelReward(level + 1) .. " монет")
+	local giftLevel = (level // EVERY + 1) * EVERY
+	giftTitle.Text = giftLevel <= Config.MAX_LEVEL and ("🎁 Случайное яйцо на " .. giftLevel .. " уровне") or "🎁 Все яйца получены"
+	incText.Text = level >= INCUBATOR and "🥚 Инкубатор открыт ✔" or ("🔒 Инкубатор откроется на " .. INCUBATOR .. " уровне")
 	if panel.Visible then fillList(level) end
 end
 
@@ -163,17 +230,24 @@ close.Activated:Connect(function() panel.Visible = false end)
 
 -- всплывающее сообщение о новом уровне
 local toastGui = screen("LevelToastGui", 11)
-levelRemote.OnClientEvent:Connect(function(level, coins)
+levelRemote.OnClientEvent:Connect(function(level, coins, gift)
 	local toast = make("Frame", toastGui, {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -90),
-		Size = UDim2.fromOffset(280, 68), BackgroundColor3 = DARK,
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -160),
+		Size = UDim2.fromOffset(280, gift and 140 or 68), BackgroundColor3 = DARK,
 	})
 	round(toast, 14)
-	stroke(toast, GOLD, 3)
+	stroke(toast, gift and PURPLE or GOLD, 3)
 	text(toast, "⭐ Уровень " .. level .. "!", 10, 8, 260, 28)
 	text(toast, "+" .. coins .. " монет", 10, 40, 260, 20).TextColor3 = YELLOW
+	if gift then
+		local egg = Config.EGGS[gift]
+		local image = make("ImageLabel", toast, { Position = UDim2.fromOffset(14, 66), Size = UDim2.fromOffset(66, 66), BackgroundTransparency = 1 })
+		Config.apply(image, gift)
+		text(toast, "🎁 Ты получил яйцо:", 88, 76, 180, 18, Enum.TextXAlignment.Left)
+		text(toast, egg.name, 88, 100, 180, 24, Enum.TextXAlignment.Left).TextColor3 = egg.rarity.color
+	end
 	TweenService:Create(toast, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 60) }):Play()
-	task.delay(2.5, function() toast:Destroy() end)
+	task.delay(gift and 4 or 2.5, function() toast:Destroy() end)
 end)
 
 taps.Changed:Connect(update)
