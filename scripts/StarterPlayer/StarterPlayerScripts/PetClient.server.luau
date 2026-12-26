@@ -140,8 +140,14 @@ do
 	local dragging, last, mirrored, cellX, cellY = false, nil, false, 0, 0
 	local shines = {}
 	local connection
+	local view3d, turn3d, rig3d
 
 	local function draw()
+		if turn3d then -- настоящий 3D: крутим камеру
+			turn3d(yaw + math.rad(20), 0.15 + pitch)
+			require(ReplicatedStorage.RedPets).pose(rig3d, CFrame.identity, os.clock())
+			return
+		end
 		local cos, sin = math.cos(yaw), math.sin(yaw)
 		local flip = cos < 0
 		local width = SIZE * math.max(0.07, math.abs(cos)) -- сбоку остаётся тонкий край
@@ -191,7 +197,15 @@ do
 		end
 
 		table.clear(shines)
+		if view3d then view3d:Destroy() end
+		view3d, turn3d, rig3d = nil, nil, nil
+		if pet.secret then
+			view3d, turn3d, rig3d = require(ReplicatedStorage:WaitForChild("RedPets")).viewport(pet.secret, stage, pet.exclusive)
+		end
+		shadow.Visible = not pet.secret
 		for _, layer in ipairs(layers) do
+			layer.Visible = not pet.secret
+			if pet.secret then continue end
 			PetConfig.apply(layer, pet.id, true)
 			local old = layer:FindFirstChildOfClass("UIGradient")
 			if old then old:Destroy() end
@@ -401,7 +415,9 @@ local function buildCollection()
 	for _, egg in ipairs(Config.EGGS) do
 		local list = {}
 		for _, pet in ipairs(PetConfig.BY_EGG[egg.id]) do table.insert(list, pet) end
-		for _, pet in ipairs(PetConfig.BY_EGG[egg.id]) do table.insert(list, PetConfig.PETS[#PetConfig.PETS // 2 + pet.id]) end
+		for _, pet in ipairs(PetConfig.BY_EGG[egg.id]) do
+			table.insert(list, PetConfig.PETS[pet.twin or PetConfig.BASE_COUNT + pet.id])
+		end
 
 		local section = make("Frame", all, {
 			LayoutOrder = egg.id, Size = UDim2.fromOffset(372, 48 + math.ceil(#list / 4) * 108),
@@ -777,6 +793,13 @@ openRemote.OnClientEvent:Connect(function(eggId, petId)
 	if current ~= shown or not back.Parent then return end
 
 	image.Rotation = 0
+	if not pet then -- не повезло: 20% у красных яиц
+		image.ImageTransparency = 0.6
+		title.Text = "Яйцо оказалось пустым..."
+		task.wait(3)
+		if current == shown then back:Destroy() end
+		return
+	end
 	PetConfig.apply(image, petId)
 	image.Size = UDim2.fromOffset(40, 40)
 	TweenService:Create(image, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(260, 260) }):Play()
