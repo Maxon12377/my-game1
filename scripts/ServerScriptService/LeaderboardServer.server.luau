@@ -112,13 +112,23 @@ remote.OnServerInvoke = function(player, key)
 	end
 	local mine = read(player)
 	local myValue = mine and mine[key] or 0
+	-- мы знаем только первые SIZE мест: если игрок ниже, точного номера нет
+	local known, lowest = 0, math.huge
+	for _, value in pairs(cache[key]) do
+		known += 1
+		lowest = math.min(lowest, value)
+	end
+	local below = false
+	if known >= SIZE and ((myRank and myRank > SIZE) or (not cache[key][player.UserId] and myValue < lowest)) then
+		myRank, below = nil, true
+	end
 	if isLevel then
 		for _, entry in ipairs(list) do
 			entry.value = Config.levelOf(entry.value)
 		end
 		myValue = Config.levelOf(myValue)
 	end
-	return { list = list, myRank = myRank, myValue = myValue }
+	return { list = list, myRank = myRank, below = below, size = SIZE, myValue = myValue }
 end
 
 -- ===== ПРОФИЛЬ ИГРОКА =====
