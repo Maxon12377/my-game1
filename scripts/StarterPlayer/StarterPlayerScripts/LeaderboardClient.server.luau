@@ -8,6 +8,7 @@ local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("EggTopGet")
 local profileRemote = ReplicatedStorage:WaitForChild("EggProfileGet")
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
+local PetConfig = require(ReplicatedStorage:WaitForChild("PetConfig"))
 local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
 
 -- стандартный список игроков занимает правый верхний угол, убираем его
@@ -90,6 +91,8 @@ local mineLabel = label(panel, "", UDim2.new(0, 8, 1, -46), UDim2.new(1, -16, 0,
 mineLabel.BackgroundColor3 = BLUE
 mineLabel.BackgroundTransparency = 0
 round(mineLabel)
+-- нажатие на свою строку открывает свой профиль
+local mineButton = make("TextButton", mineLabel, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" })
 
 local current = "taps"
 local tabs = {}
@@ -132,7 +135,7 @@ local function load()
 	for rank, entry in ipairs(data.list) do
 		addRow(rank, entry)
 	end
-	mineLabel.Text = "Ты: " .. (data.myRank and ("#" .. data.myRank) or (data.below and (data.size .. "+") or "—")) .. " · " .. data.myValue
+	mineLabel.Text = "Мой профиль · " .. (data.myRank and ("#" .. data.myRank) or (data.below and (data.size .. "+") or "—")) .. " · " .. data.myValue
 end
 
 for i, info in ipairs({ { "level", "⭐ Уровень" }, { "taps", "👆 Тапы" }, { "coins", "💰 Монеты" }, { "eggs", "🥚 Яйца" } }) do
@@ -246,7 +249,7 @@ local function fillProfile(data)
 	end
 	label(header, "Уровень " .. Config.levelOf(data.taps) .. " · ⭐ Удача " .. data.luck, UDim2.fromOffset(110, 82), UDim2.new(1, -122, 0, 18), Enum.TextXAlignment.Left)
 
-	local stats = make("Frame", body, { Size = UDim2.new(1, -8, 0, 74), LayoutOrder = 2, BackgroundTransparency = 1 })
+	local stats = make("Frame", body, { Size = UDim2.new(1, -8, 0, 74), LayoutOrder = 3, BackgroundTransparency = 1 })
 	make("UIGridLayout", stats, {
 		CellSize = UDim2.new(1 / 3, -6, 1, 0), CellPadding = UDim2.fromOffset(8, 0), SortOrder = Enum.SortOrder.LayoutOrder,
 	})
@@ -258,10 +261,22 @@ local function fillProfile(data)
 		pop(box, i * 0.08)
 	end
 
+	-- питомец-аксессуар
+	local pet = PetConfig.PETS[data.pet or 0]
+	if pet then
+		local rarity = Config.EGGS[pet.eggId].rarity
+		local box = card(body, 2, 100, rarity.color:Lerp(DARK_BG, 0.7))
+		make("UIStroke", box, { Color = rarity.color, Thickness = 2 })
+		local image = make("ImageLabel", box, { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(92, 92), BackgroundTransparency = 1 })
+		PetConfig.apply(image, pet.id)
+		label(box, "ПИТОМЕЦ", UDim2.fromOffset(112, 20), UDim2.new(1, -122, 0, 18), Enum.TextXAlignment.Left)
+		label(box, pet.name, UDim2.fromOffset(112, 48), UDim2.new(1, -122, 0, 30), Enum.TextXAlignment.Left).TextColor3 = rarity.color
+	end
+
 	-- витрина лучшего яйца с крутящимися лучами
 	if best then
 		local info = Config.EGGS[best]
-		local box = card(body, 3, 130, info.rarity.color:Lerp(DARK_BG, 0.7))
+		local box = card(body, 4, 130, info.rarity.color:Lerp(DARK_BG, 0.7))
 		make("UIStroke", box, { Color = info.rarity.color, Thickness = 3 })
 		local rays = make("Frame", box, {
 			Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(106, 106), BackgroundTransparency = 1,
@@ -282,7 +297,7 @@ local function fillProfile(data)
 		rarity.TextColor3 = info.rarity.color
 	end
 
-	local progress = card(body, 4, 154)
+	local progress = card(body, 5, 154)
 	label(progress, "Коллекция: " .. found .. " / 32", UDim2.fromOffset(10, 8), UDim2.new(1, -20, 0, 22))
 	bar(progress, UDim2.fromOffset(12, 36), UDim2.new(1, -24, 0, 14), found / 32, GREEN)
 	for i, rarity in ipairs(Config.RARITIES) do
@@ -293,10 +308,10 @@ local function fillProfile(data)
 		label(progress, byRarity[i] .. "/8", UDim2.new(1, -48, 0, y), UDim2.fromOffset(36, 18))
 	end
 
-	local hint = label(card(body, 5, 30), "Нажми на яйцо, чтобы узнать название", UDim2.fromOffset(6, 5), UDim2.new(1, -12, 0, 20))
+	local hint = label(card(body, 6, 30), "Нажми на яйцо, чтобы узнать название", UDim2.fromOffset(6, 5), UDim2.new(1, -12, 0, 20))
 
 	local grid = make("Frame", body, {
-		Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 6, BackgroundTransparency = 1,
+		Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 7, BackgroundTransparency = 1,
 	})
 	make("UIGridLayout", grid, {
 		CellSize = UDim2.fromOffset(62, 74), CellPadding = UDim2.fromOffset(6, 6),
@@ -334,6 +349,10 @@ function openProfile(userId)
 	profileScale.Scale = 0.7
 	TweenService:Create(profileScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
+
+mineButton.Activated:Connect(function()
+	openProfile(player.UserId)
+end)
 
 back.Activated:Connect(function()
 	profile.Visible = false
