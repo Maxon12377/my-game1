@@ -8,6 +8,7 @@ local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("EggTopGet")
 local profileRemote = ReplicatedStorage:WaitForChild("EggProfileGet")
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
+local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
 
 -- стандартный список игроков занимает правый верхний угол, убираем его
 pcall(function()
@@ -131,7 +132,7 @@ local function load()
 	for rank, entry in ipairs(data.list) do
 		addRow(rank, entry)
 	end
-	mineLabel.Text = "Ты: " .. (data.myRank and ("#" .. data.myRank) or "—") .. " · " .. data.myValue
+	mineLabel.Text = "Ты: " .. (data.myRank and ("#" .. data.myRank) or (data.below and (data.size .. "+") or "—")) .. " · " .. data.myValue
 end
 
 for i, info in ipairs({ { "level", "⭐ Уровень" }, { "taps", "👆 Тапы" }, { "coins", "💰 Монеты" }, { "eggs", "🥚 Яйца" } }) do
@@ -147,6 +148,8 @@ for i, info in ipairs({ { "level", "⭐ Уровень" }, { "taps", "👆 Та�
 	end)
 end
 
+Windows.add(panel)
+
 -- ===== ОКНО ПРОФИЛЯ =====
 local profile = make("Frame", gui, {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
@@ -157,6 +160,7 @@ round(profile)
 make("UISizeConstraint", profile, { MaxSize = Vector2.new(460, 640) })
 make("UIStroke", profile, { Color = GOLD, Thickness = 4 })
 local profileScale = make("UIScale", profile, {})
+Windows.add(profile)
 
 local back = button(profile, "←", UDim2.fromOffset(8, 8), UDim2.fromOffset(40, 36), BLUE)
 label(profile, "ПРОФИЛЬ", UDim2.fromOffset(56, 10), UDim2.new(1, -112, 0, 34))
