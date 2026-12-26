@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
+local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
 local remote = ReplicatedStorage:WaitForChild("EggDaily")
 
 local GOLD = Color3.fromRGB(240, 180, 45)
@@ -98,6 +99,7 @@ corner(panel, 18)
 gradient(panel, Color3.fromRGB(58, 44, 104), Color3.fromRGB(20, 16, 40))
 stroke(panel, BLACK, 4)
 local panelScale = make("UIScale", panel, {})
+Windows.add(panel)
 
 local function fit()
 	local size = gui.AbsoluteSize
