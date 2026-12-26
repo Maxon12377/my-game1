@@ -10,6 +10,7 @@ local profileRemote = ReplicatedStorage:WaitForChild("EggProfileGet")
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
 local PetConfig = require(ReplicatedStorage:WaitForChild("PetConfig"))
 local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
+local Style = require(ReplicatedStorage:WaitForChild("WindowStyle"))
 
 -- стандартный список игроков занимает правый верхний угол, убираем его
 pcall(function()
@@ -19,9 +20,10 @@ end)
 local GOLD = Color3.fromRGB(240, 180, 45)
 local BLUE = Color3.fromRGB(70, 140, 230)
 local GRAY = Color3.fromRGB(95, 90, 110)
-local ROW = Color3.fromRGB(48, 40, 82)
+local ROW = Style.THEMES.hall.card
+local PAGE = Style.THEMES.passport.card
 local GREEN = Color3.fromRGB(70, 190, 90)
-local DARK_BG = Color3.fromRGB(30, 24, 58)
+local DARK_BG = Style.THEMES.passport.bottom
 local MEDALS = { "🥇", "🥈", "🥉" }
 
 local function make(class, parent, props)
@@ -51,6 +53,7 @@ local function button(parent, text, position, size, color)
 		Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = Color3.new(1, 1, 1),
 	})
 	round(b)
+	if text ~= "" then Style.button(b) end
 	return b
 end
 
@@ -72,13 +75,13 @@ local panel = make("Frame", gui, {
 	Size = UDim2.fromScale(0.92, 0.8), BackgroundColor3 = Color3.fromRGB(30, 24, 58),
 	Visible = false, Active = true,
 })
-round(panel)
 make("UISizeConstraint", panel, { MaxSize = Vector2.new(460, 640) })
-make("UIStroke", panel, { Color = GOLD, Thickness = 4 })
+Style.window(panel, "hall")
 local panelScale = make("UIScale", panel, {})
 
 label(panel, "🏆 ТОП ЛИДЕРОВ", UDim2.fromOffset(56, 10), UDim2.new(1, -112, 0, 34))
 local close = button(panel, "X", UDim2.new(1, -48, 0, 8), UDim2.fromOffset(40, 36), Color3.fromRGB(200, 60, 60))
+Style.close(close)
 
 local list = make("ScrollingFrame", panel, {
 	Position = UDim2.fromOffset(8, 100), Size = UDim2.new(1, -16, 1, -154),
@@ -159,15 +162,15 @@ local profile = make("Frame", gui, {
 	Size = UDim2.fromScale(0.92, 0.8), BackgroundColor3 = Color3.fromRGB(30, 24, 58),
 	Visible = false, Active = true,
 })
-round(profile)
 make("UISizeConstraint", profile, { MaxSize = Vector2.new(460, 640) })
-make("UIStroke", profile, { Color = GOLD, Thickness = 4 })
+Style.window(profile, "passport")
 local profileScale = make("UIScale", profile, {})
 Windows.add(profile)
 
 local back = button(profile, "←", UDim2.fromOffset(8, 8), UDim2.fromOffset(40, 36), BLUE)
 label(profile, "ПРОФИЛЬ", UDim2.fromOffset(56, 10), UDim2.new(1, -112, 0, 34))
 local profileClose = button(profile, "X", UDim2.new(1, -48, 0, 8), UDim2.fromOffset(40, 36), Color3.fromRGB(200, 60, 60))
+Style.close(profileClose)
 
 local body = make("ScrollingFrame", profile, {
 	Position = UDim2.fromOffset(8, 52), Size = UDim2.new(1, -16, 1, -60),
@@ -178,7 +181,7 @@ make("UIListLayout", body, { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrde
 
 local function card(parent, order, height, color)
 	local frame = make("Frame", parent, {
-		Size = UDim2.new(1, -8, 0, height), LayoutOrder = order, BackgroundColor3 = color or ROW,
+		Size = UDim2.new(1, -8, 0, height), LayoutOrder = order, BackgroundColor3 = color or PAGE,
 	})
 	round(frame)
 	return frame
@@ -333,7 +336,7 @@ local function fillProfile(data)
 	})
 	for id, count in ipairs(data.eggs) do
 		local info = Config.EGGS[id]
-		local box = button(grid, "", UDim2.new(), UDim2.new(), count > 0 and info.rarity.color:Lerp(DARK_BG, 0.7) or ROW)
+		local box = button(grid, "", UDim2.new(), UDim2.new(), count > 0 and info.rarity.color:Lerp(DARK_BG, 0.7) or PAGE)
 		box.LayoutOrder = id
 		make("UIStroke", box, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = count > 0 and info.rarity.color or GRAY, Thickness = 2 })
 		local image = eggImage(box, id, UDim2.fromOffset(4, 2), UDim2.fromOffset(54, 54))
