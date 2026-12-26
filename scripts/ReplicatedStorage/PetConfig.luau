@@ -26,10 +26,10 @@ end
 PetConfig.SLOTS = 3
 PetConfig.INCUBATOR_LEVEL = 7 -- с какого уровня открывается инкубатор
 -- секунды по редкости: обычное, необычное, редкое, мифическое
-PetConfig.HATCH_TIME = { 5 * 60, 25 * 60, 150 * 60, 10 * 60 * 60 }
+PetConfig.HATCH_TIME = { 5 * 60, 25 * 60, 150 * 60, 10 * 60 * 60, 24 * 60 * 60 }
 
 function PetConfig.hatchTime(eggId)
-	return PetConfig.HATCH_TIME[(eggId - 1) // 8 + 1]
+	return PetConfig.HATCH_TIME[math.min(5, (eggId - 1) // 8 + 1)]
 end
 
 function PetConfig.formatTime(seconds)
@@ -107,6 +107,31 @@ for id = 1, BASE_COUNT do
 	}
 end
 
+-- ===== БОЖЕСТВЕННЫЕ 3D ПИТОМЦЫ =====
+-- добавлены ПОСЛЕ эксклюзивов, чтобы номера в старых сохранениях не сдвинулись
+PetConfig.BASE_COUNT = BASE_COUNT
+PetConfig.SECRET_CHANCE = 80 -- процентов; иначе красное яйцо оказывается пустым
+
+for i, name in ipairs({ "Инфернальный феникс", "Багровый дракончик", "Огненный павлин", "Громовой волк", "Рубиновый лис",
+	"Алый левиафан", "Лавовый голем", "Серафим-кот", "Демонёнок", "Король-лев" }) do
+	local id = #PetConfig.PETS + 1
+	local pet = { id = id, name = name, eggId = 32 + i, chance = PetConfig.SECRET_CHANCE, secret = i }
+	PetConfig.PETS[id] = pet
+	PetConfig.BY_EGG[32 + i] = { pet }
+end
+
+-- эксклюзивные божественные: сверкают и светятся (номера идут после обычных божественных)
+PetConfig.SECRET_EXCLUSIVE_CHANCE = 3 -- процентов от вылупившихся
+for i = 1, 10 do
+	local normal = PetConfig.BY_EGG[32 + i][1]
+	local id = #PetConfig.PETS + 1
+	PetConfig.PETS[id] = {
+		id = id, base = normal.id, exclusive = true, secret = i, name = normal.name, eggId = 32 + i,
+		chance = PetConfig.SECRET_CHANCE * PetConfig.SECRET_EXCLUSIVE_CHANCE / 100,
+	}
+	normal.twin = id
+end
+
 -- ===== СМЕШАННЫЕ ЦВЕТА: фиолетовый эксклюзива + цвет редкости яйца =====
 local function rarityColor(eggId)
 	local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("EggConfig"))
@@ -170,6 +195,11 @@ local function shimmer(image, eggId)
 end
 
 function PetConfig.roll(eggId)
+	local first = PetConfig.BY_EGG[eggId][1]
+	if first.secret then
+		if math.random() * 100 >= PetConfig.SECRET_CHANCE then return nil end
+		return math.random() * 100 < PetConfig.SECRET_EXCLUSIVE_CHANCE and first.twin or first.id
+	end
 	local roll = math.random(100)
 	for _, pet in ipairs(PetConfig.BY_EGG[eggId]) do
 		roll -= pet.chance
@@ -185,9 +215,28 @@ end
 -- still = true: только картинка, без анимаций (для скрытых карточек)
 function PetConfig.apply(image, id, still)
 	for _, child in ipairs(image:GetChildren()) do
-		if child.Name == "Exclusive" or child.Name == "ExclusiveStar" then
+		if child.Name == "Exclusive" or child.Name == "ExclusiveStar" or child.Name == "Pet3D" then
 			child:Destroy()
 		end
+	end
+	if PetConfig.PETS[id].secret then
+		local RedPets = require(game:GetService("ReplicatedStorage"):WaitForChild("RedPets"))
+		image.Image = ""
+		local pet = PetConfig.PETS[id]
+		local view, _, rig = RedPets.viewport(pet.secret, image, pet.exclusive)
+		view.ImageColor3 = image.ImageColor3 -- чёрный силуэт, пока питомец не открыт
+		local connections = { image:GetPropertyChangedSignal("ImageColor3"):Connect(function()
+			view.ImageColor3 = image.ImageColor3
+		end) }
+		if pet.exclusive and not still then -- сверкание (только на клиенте)
+			table.insert(connections, game:GetService("RunService").RenderStepped:Connect(function()
+				RedPets.pose(rig, CFrame.identity, os.clock())
+			end))
+		end
+		view.Destroying:Connect(function()
+			for _, connection in ipairs(connections) do connection:Disconnect() end
+		end)
+		return
 	end
 	if PetConfig.PETS[id].exclusive then
 		if not still then shimmer(image, PetConfig.PETS[id].eggId) end
