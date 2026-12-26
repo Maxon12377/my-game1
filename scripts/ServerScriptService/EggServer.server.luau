@@ -96,21 +96,28 @@ local function save(player, release)
 	local ok, err = true, nil
 	local written = false
 	if session.canSave then
-		ok, err = pcall(function()
-			store:UpdateAsync(keyOf(player), function(old)
-				-- чужой замок: эти данные уже открыл другой сервер, не перезаписываем
-				if old and old.lock and old.lock.job ~= SERVER_ID then
-					stolen = true
-					return nil
-				end
-				local data = serialize(player, session)
-				written = true
-				if not release then
-					data.lock = { job = SERVER_ID, time = os.time() }
-				end
-				return data
+		-- при выходе второго шанса не будет, поэтому пробуем несколько раз
+		local attempts = release and 4 or 1
+		for attempt = 1, attempts do
+			written = false
+			ok, err = pcall(function()
+				store:UpdateAsync(keyOf(player), function(old)
+					-- чужой замок: эти данные уже открыл другой сервер, не перезаписываем
+					if old and old.lock and old.lock.job ~= SERVER_ID then
+						stolen = true
+						return nil
+					end
+					local data = serialize(player, session)
+					written = true
+					if not release then
+						data.lock = { job = SERVER_ID, time = os.time() }
+					end
+					return data
+				end)
 			end)
-		end)
+			if ok or stolen then break end
+			if attempt < attempts then task.wait(2 ^ (attempt - 1)) end
+		end
 	end
 
 	session.busy = false
@@ -570,6 +577,18 @@ local function countClaims(session, kind)
 	return n
 end
 
+-- в скольких ДРУГИХ торгах участвует игрок (свою ставку поднимать можно всегда)
+local function countOtherAuctions(session, lotId)
+	local lots, n = {}, 0
+	for _, claim in pairs(session.claims) do
+		if claim.kind == "bid" and claim.lot ~= lotId and not lots[claim.lot] then
+			lots[claim.lot] = true
+			n += 1
+		end
+	end
+	return n
+end
+
 local actions = {}
 
 function actions.sync(player)
@@ -740,7 +759,7 @@ function actions.bid(player, session, lotId, amount)
 		marketRemote:FireClient(player, "lots", board)
 		return notify(player, "Ставка уже выше, минимум " .. minimum)
 	end
-	if countClaims(session, "bid") >= Config.MAX_BIDS then
+	if countOtherAuctions(session, lotId) >= Config.MAX_BIDS then
 		return notify(player, "Можно участвовать не больше чем в " .. Config.MAX_BIDS .. " торгах")
 	end
 	if session.coins.Value < amount then return notify(player, "Не хватает монет") end
