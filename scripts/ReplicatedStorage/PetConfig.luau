@@ -4,6 +4,24 @@ local PetConfig = {}
 -- загрузи pets_1.png ... pets_6.png и впиши сюда ID картинок по порядку
 PetConfig.SHEETS = { 89007602745997, 135578141739290, 129017798913251, 132519801529015, 119894902671309, 129673595426311 }
 
+-- ===== ЯЙЦО ЗА КАЖДЫЙ 5-Й УРОВЕНЬ =====
+PetConfig.GIFT_EVERY = 5
+-- веса из 1000: зелёные (9-16) вместе 75%, синие (17-24) 25%, лучшее синее 0.2%
+PetConfig.GIFTS = {}
+for i, weight in ipairs({ 160, 140, 120, 100, 90, 70, 50, 20, 80, 60, 45, 30, 18, 10, 5, 2 }) do
+	PetConfig.GIFTS[i] = { eggId = 8 + i, weight = weight }
+end
+
+function PetConfig.rollGift()
+	local roll = math.random(1000)
+	for _, gift in ipairs(PetConfig.GIFTS) do
+		roll -= gift.weight
+		if roll <= 0 then
+			return gift.eggId
+		end
+	end
+end
+
 -- ===== ИНКУБАТОР =====
 PetConfig.SLOTS = 3
 PetConfig.INCUBATOR_LEVEL = 7 -- с какого уровня открывается инкубатор
@@ -75,17 +93,106 @@ for eggId, names in ipairs(NAMES) do
 	end
 end
 
+-- ===== ЭКСКЛЮЗИВНЫЕ ВЕРСИИ =====
+PetConfig.EXCLUSIVE_CHANCE = 3 -- процентов, что вылупившийся питомец будет эксклюзивным
+PetConfig.EXCLUSIVE_COLOR = Color3.fromRGB(200, 120, 255)
+
+-- у каждого питомца есть переливающийся двойник: id = обычный id + BASE_COUNT
+local BASE_COUNT = #PetConfig.PETS
+for id = 1, BASE_COUNT do
+	local base = PetConfig.PETS[id]
+	PetConfig.PETS[BASE_COUNT + id] = {
+		id = BASE_COUNT + id, base = id, exclusive = true, name = base.name, eggId = base.eggId,
+		chance = base.chance * PetConfig.EXCLUSIVE_CHANCE / 100,
+	}
+end
+
+-- ===== СМЕШАННЫЕ ЦВЕТА: фиолетовый эксклюзива + цвет редкости яйца =====
+local function rarityColor(eggId)
+	local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("EggConfig"))
+	return Config.EGGS[eggId].rarity.color
+end
+
+-- средний оттенок: для одиночных рамок
+function PetConfig.blend(eggId)
+	return PetConfig.EXCLUSIVE_COLOR:Lerp(rarityColor(eggId), 0.5)
+end
+
+-- перелив фиолетовый -> редкость -> фиолетовый; light = насколько высветлить (0..1)
+function PetConfig.palette(eggId, light)
+	local white = Color3.new(1, 1, 1)
+	local purple = PetConfig.EXCLUSIVE_COLOR:Lerp(white, light or 0)
+	local rarity = rarityColor(eggId):Lerp(white, light or 0)
+	local pink = Color3.fromRGB(255, 140, 225):Lerp(rarity, 0.35):Lerp(white, light or 0)
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, purple),
+		ColorSequenceKeypoint.new(0.3, rarity),
+		ColorSequenceKeypoint.new(0.55, pink),
+		ColorSequenceKeypoint.new(0.8, rarity:Lerp(white, 0.45)),
+		ColorSequenceKeypoint.new(1, purple),
+	})
+end
+
+-- покрасить рамку или надпись смешанным переливом (сам объект должен быть белым)
+function PetConfig.paint(object, eggId, light)
+	local gradient = Instance.new("UIGradient")
+	gradient.Name = "ExclusiveTint"
+	gradient.Rotation = 35
+	gradient.Color = PetConfig.palette(eggId, light)
+	gradient.Parent = object
+	return gradient
+end
+
+-- перелив и искорки поверх картинки (работает на клиенте)
+local function shimmer(image, eggId)
+	local TweenService = game:GetService("TweenService")
+	local gradient = Instance.new("UIGradient")
+	gradient.Name = "Exclusive"
+	gradient.Color = PetConfig.palette(eggId, 0.3)
+	gradient.Parent = image
+	TweenService:Create(gradient, TweenInfo.new(2.5, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = 360 }):Play()
+
+	for i, spot in ipairs({ Vector2.new(0.16, 0.22), Vector2.new(0.86, 0.34), Vector2.new(0.28, 0.82) }) do
+		local star = Instance.new("TextLabel")
+		star.Name = "ExclusiveStar"
+		star.AnchorPoint = Vector2.new(0.5, 0.5)
+		star.Position = UDim2.fromScale(spot.X, spot.Y)
+		star.Size = UDim2.fromScale(0, 0)
+		star.BackgroundTransparency = 1
+		star.Text = "✦"
+		star.TextScaled = true
+		star.TextColor3 = Color3.fromRGB(255, 250, 210)
+		star.Parent = image
+		TweenService:Create(star,
+			TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, i * 0.35),
+			{ Size = UDim2.fromScale(0.28, 0.28), Rotation = 90 }):Play()
+	end
+end
+
 function PetConfig.roll(eggId)
 	local roll = math.random(100)
 	for _, pet in ipairs(PetConfig.BY_EGG[eggId]) do
 		roll -= pet.chance
 		if roll <= 0 then
+			if math.random() * 100 < PetConfig.EXCLUSIVE_CHANCE then
+				return pet.id + BASE_COUNT
+			end
 			return pet.id
 		end
 	end
 end
 
-function PetConfig.apply(image, id)
+-- still = true: только картинка, без анимаций (для скрытых карточек)
+function PetConfig.apply(image, id, still)
+	for _, child in ipairs(image:GetChildren()) do
+		if child.Name == "Exclusive" or child.Name == "ExclusiveStar" then
+			child:Destroy()
+		end
+	end
+	if PetConfig.PETS[id].exclusive then
+		if not still then shimmer(image, PetConfig.PETS[id].eggId) end
+		id = PetConfig.PETS[id].base -- картинка та же, что у обычного
+	end
 	local sheet = PetConfig.SHEETS[(id - 1) // 16 + 1]
 	local cell = (id - 1) % 16
 	image.Image = sheet > 0 and ("rbxassetid://" .. string.format("%.0f", sheet)) or ""
