@@ -157,7 +157,7 @@ local function updateSelected()
 end
 
 local function percent(weight)
-	local text = string.format("%.4f", weight / Config.TOTAL_WEIGHT * 100)
+	local text = string.format("%.7f", weight / Config.TOTAL_WEIGHT * 100)
 	text = text:gsub("0+$", ""):gsub("%.$", "")
 	return text .. "%"
 end
@@ -426,7 +426,7 @@ local upgradePanel, upgradeList = makePanel("⚡ Апгрейд", Color3.fromRGB
 
 for _, info in ipairs(Config.EGGS) do
 	local nextEgg = Config.EGGS[info.id + 1]
-	if not nextEgg then break end
+	if not nextEgg or nextEgg.secret then break end
 
 	local card, progress, target = makeCard(upgradeList, info)
 	target.Text = "→ " .. nextEgg.name
@@ -594,8 +594,9 @@ end
 local popupTitle = popupText(0)
 local popupName = popupText(1)
 -- ===== АНИМАЦИИ ВЫПАДЕНИЯ: чем реже яйцо, тем круче =====
-local TITLES = { "НОВОЕ ЯЙЦО!", "НЕОБЫЧНОЕ!", "РЕДКОЕ!!", "МИФИЧЕСКОЕ!!!" }
-local DURATION = { 1.4, 2, 3, 4.5 }
+local TITLES = { "НОВОЕ ЯЙЦО!", "НЕОБЫЧНОЕ!", "РЕДКОЕ!!", "МИФИЧЕСКОЕ!!!", "🔥 БОЖЕСТВЕННОЕ 🔥" }
+local DURATION = { 1.4, 2, 3, 4.5, 7 }
+dropSounds[5], TIER_PITCH[5] = dropSounds[4], 0.55
 
 local shown = 0
 local showingTier = 0
@@ -696,7 +697,7 @@ local function flash(color, strength)
 end
 
 local function showDrop(info, upgraded)
-	local tier = math.floor((info.id - 1) / 8) + 1
+	local tier = info.secret and 5 or math.floor((info.id - 1) / 8) + 1
 	-- обычное яйцо не должно перебивать анимацию более редкого
 	if popup.Visible and tier < showingTier then return end
 
@@ -765,7 +766,7 @@ local function showDrop(info, upgraded)
 
 			popupImage.ImageColor3 = Color3.new(1, 1, 1)
 			popupImage.Rotation = 0
-			popupTitle.Text = upgraded and "АПГРЕЙД!" or TITLES[4]
+			popupTitle.Text = upgraded and "АПГРЕЙД!" or TITLES[tier]
 			popupName.Text = info.name .. " · " .. info.rarity.name
 			popupScale.Scale = 1.6
 			tween(popupScale, 0.6, { Scale = 1.1 }, Enum.EasingStyle.Elastic)
@@ -802,13 +803,13 @@ end
 
 -- только в Studio: клавиши 1-4 показывают анимации (яйца не выдаются)
 if game:GetService("RunService"):IsStudio() then
-	local keys = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4 }
+	local keys = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4, [Enum.KeyCode.Five] = 5 }
 	game:GetService("UserInputService").InputBegan:Connect(function(input, typing)
 		if typing then return end -- цифры в поле цены не запускают анимацию
 		local tier = keys[input.KeyCode]
 		if tier then
 			showingTier = 0
-			showDrop(Config.EGGS[tier * 8])
+			showDrop(Config.EGGS[tier == 5 and 33 or tier * 8])
 		end
 	end)
 end
