@@ -141,7 +141,7 @@ counterScale.Parent = counter
 
 local function updateCounter()
 	counter.Text = tostring(taps.Value)
-	progress.Text = "Шанс яйца за тап: " .. Config.DROP_CHANCE .. "%"
+	progress.Text = "Шанс яйца за тап: " .. (Config.DROP_CHANCE + (player:GetAttribute("Luck") or 0) * Config.LUCK_BONUS) .. "%"
 	counterScale.Scale = 1.2
 	TweenService:Create(counterScale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
@@ -204,46 +204,103 @@ end
 -- окно с прокручиваемой сеткой карточек
 local panels = {}
 
-local function makePanel(title)
+-- окна лежат выше кнопки рынка, а анимация выпадения - выше окон
+local function makeLayer(name, order)
+	local layer = Instance.new("ScreenGui")
+	layer.Name = name
+	layer.ResetOnSpawn = false
+	layer.IgnoreGuiInset = true
+	layer.ZIndexBehavior = Enum.ZIndexBehavior.Global
+	layer.DisplayOrder = order
+	layer.Parent = player.PlayerGui
+	return layer
+end
+
+local panelGui = makeLayer("EggPanels", 8)
+local fxGui = makeLayer("EggEffects", 10)
+
+local function gradient(object, top, bottom, rotation)
+	local g = Instance.new("UIGradient")
+	g.Rotation = rotation or 90
+	g.Color = ColorSequence.new(top, bottom)
+	g.Parent = object
+	return g
+end
+
+local function outline(object, color, thickness)
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = color
+	stroke.Thickness = thickness
+	stroke.Parent = object
+	return stroke
+end
+
+local function makePanel(title, accent)
 	local panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromScale(0.92, 0.8)
-	panel.BackgroundColor3 = Color3.fromRGB(20, 18, 32)
+	panel.Position = UDim2.fromScale(0.5, 0.52)
+	panel.Size = UDim2.fromScale(0.9, 0.8)
+	panel.BackgroundColor3 = Color3.new(1, 1, 1) -- цвет задаёт градиент
 	panel.Visible = false
 	panel.ZIndex = 10
 	panel.Active = true -- чтобы клики не проходили к яйцу
-	panel.Parent = gui
+	panel.Parent = panelGui
 	round(panel)
+	gradient(panel, Color3.fromRGB(62, 48, 112), Color3.fromRGB(20, 16, 40))
+	outline(panel, accent, 5)
 
-	local header = makeText(0.06, 0.08)
+	local banner = Instance.new("Frame")
+	banner.Position = UDim2.fromOffset(10, 10)
+	banner.Size = UDim2.new(1, -20, 0, 56)
+	banner.BackgroundColor3 = Color3.new(1, 1, 1)
+	banner.BorderSizePixel = 0
+	banner.ZIndex = 11
+	banner.Parent = panel
+	round(banner)
+	gradient(banner, accent, accent:Lerp(Color3.new(0, 0, 0), 0.4))
+
+	local header = Instance.new("TextLabel")
+	header.Position = UDim2.fromOffset(60, 8)
+	header.Size = UDim2.new(1, -120, 1, -16)
+	header.BackgroundTransparency = 1
+	header.Font = Enum.Font.FredokaOne
+	header.TextScaled = true
+	header.TextColor3 = Color3.new(1, 1, 1)
+	header.TextStrokeTransparency = 0.3
 	header.Text = title
-	header.TextColor3 = Color3.fromRGB(255, 240, 210)
-	header.Size = UDim2.fromScale(0.6, 0.08)
-	header.ZIndex = 11
-	header.Parent = panel
+	header.ZIndex = 12
+	header.Parent = banner
 
-	local close = makeButton(panel, "X", Color3.fromRGB(200, 60, 60))
-	close.Position = UDim2.new(1, -50, 0, 10)
-	close.Size = UDim2.fromOffset(40, 40)
-	close.ZIndex = 11
+	local close = makeButton(banner, "X", Color3.fromRGB(230, 65, 65))
+	close.Position = UDim2.new(1, -50, 0, 7)
+	close.Size = UDim2.fromOffset(42, 42)
+	close.ZIndex = 12
+	outline(close, Color3.new(1, 1, 1), 2)
 	close.Activated:Connect(function()
 		panel.Visible = false
 	end)
 
 	local scroll = Instance.new("ScrollingFrame")
-	scroll.Position = UDim2.new(0, 10, 0.13, 0)
-	scroll.Size = UDim2.new(1, -20, 0.87, -10)
+	scroll.Position = UDim2.fromOffset(10, 76)
+	scroll.Size = UDim2.new(1, -20, 1, -86)
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 6
+	scroll.ScrollBarImageColor3 = accent
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new()
 	scroll.ZIndex = 11
 	scroll.Parent = panel
 
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 10)
+	padding.PaddingBottom = UDim.new(0, 10)
+	padding.Parent = scroll
+
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(130, 180)
-	grid.CellPadding = UDim2.fromOffset(8, 8)
+	grid.CellSize = UDim2.fromOffset(140, 190)
+	grid.CellPadding = UDim2.fromOffset(12, 12)
 	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = scroll
@@ -262,20 +319,37 @@ local function makePanel(title)
 	return panel, scroll
 end
 
+-- цвет карточки по редкости
+local function cardColor(info)
+	return info.rarity.color:Lerp(Color3.fromRGB(34, 28, 62), 0.72)
+end
+
 local function makeCard(parent, info)
-	local card = makeButton(parent, "", Color3.fromRGB(45, 40, 66))
+	local card = makeButton(parent, "", cardColor(info))
 	card.LayoutOrder = info.id
 	card.ZIndex = 12
+	outline(card, info.rarity.color, 3)
 
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = info.rarity.color
-	stroke.Thickness = 2
-	stroke.Parent = card
+	-- свечение за яйцом: два круга друг в друге
+	for i, size in ipairs({ 100, 70 }) do
+		local halo = Instance.new("Frame")
+		halo.AnchorPoint = Vector2.new(0.5, 0.5)
+		halo.Position = UDim2.new(0.5, 0, 0, 56)
+		halo.Size = UDim2.fromOffset(size, size)
+		halo.BackgroundColor3 = info.rarity.color
+		halo.BackgroundTransparency = i == 1 and 0.82 or 0.7
+		halo.BorderSizePixel = 0
+		halo.ZIndex = 12
+		halo.Parent = card
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = halo
+	end
 
 	local image = Instance.new("ImageLabel")
-	image.Position = UDim2.fromOffset(15, 4)
-	image.Size = UDim2.fromOffset(100, 100)
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Position = UDim2.new(0.5, 0, 0, 56)
+	image.Size = UDim2.fromOffset(112, 112)
 	image.BackgroundTransparency = 1
 	image.ZIndex = 13
 	image.Parent = card
@@ -283,26 +357,33 @@ local function makeCard(parent, info)
 
 	local function line(y, height, text, color)
 		local label = Instance.new("TextLabel")
-		label.Position = UDim2.fromOffset(5, y)
-		label.Size = UDim2.new(1, -10, 0, height)
+		label.Position = UDim2.fromOffset(6, y)
+		label.Size = UDim2.new(1, -12, 0, height)
 		label.BackgroundTransparency = 1
 		label.Font = Enum.Font.FredokaOne
 		label.TextScaled = true
 		label.TextColor3 = color
+		label.TextStrokeTransparency = 0.5
 		label.Text = text
 		label.ZIndex = 13
 		label.Parent = card
 		return label
 	end
 
-	line(108, 22, info.name, Color3.new(1, 1, 1))
-	local middle = line(132, 16, info.rarity.name, info.rarity.color)
-	local bottom = line(151, 24, "", Color3.fromRGB(255, 240, 210))
+	line(112, 22, info.name, Color3.new(1, 1, 1))
+
+	-- цветная плашка редкости
+	local middle = line(138, 18, info.rarity.name, Color3.new(1, 1, 1))
+	middle.BackgroundTransparency = 0
+	middle.BackgroundColor3 = info.rarity.color:Lerp(Color3.new(0, 0, 0), 0.35)
+	round(middle)
+
+	local bottom = line(161, 23, "", Color3.fromRGB(255, 225, 120))
 	return card, bottom, middle
 end
 
-local inventoryPanel, inventoryList = makePanel("Инвентарь")
-local chancePanel, chanceList = makePanel("Шансы выпадения")
+local inventoryPanel, inventoryList = makePanel("🎒 Инвентарь", Color3.fromRGB(70, 150, 255))
+local chancePanel, chanceList = makePanel("🎲 Шансы выпадения", Color3.fromRGB(255, 135, 60))
 
 for _, info in ipairs(Config.EGGS) do
 	local _, chanceLabel = makeCard(chanceList, info)
@@ -336,7 +417,7 @@ local function updateBadge()
 end
 
 -- апгрейдер: много одинаковых яиц превращаются в одно следующее
-local upgradePanel, upgradeList = makePanel("Апгрейд")
+local upgradePanel, upgradeList = makePanel("⚡ Апгрейд", Color3.fromRGB(70, 200, 90))
 
 for _, info in ipairs(Config.EGGS) do
 	local nextEgg = Config.EGGS[info.id + 1]
@@ -350,7 +431,7 @@ for _, info in ipairs(Config.EGGS) do
 	local function update()
 		local ready = value.Value >= info.cost
 		progress.Text = value.Value .. " / " .. info.cost .. (ready and " ЖМИ!" or "")
-		card.BackgroundColor3 = ready and Color3.fromRGB(50, 130, 60) or Color3.fromRGB(45, 40, 66)
+		card.BackgroundColor3 = ready and Color3.fromRGB(50, 150, 65) or cardColor(info)
 	end
 	value.Changed:Connect(update)
 	update()
@@ -406,6 +487,7 @@ round(badge)
 updateBadge()
 
 taps.Changed:Connect(updateCounter)
+player:GetAttributeChangedSignal("Luck"):Connect(updateCounter)
 player:GetAttributeChangedSignal("SelectedEgg"):Connect(updateSelected)
 updateCounter()
 updateSelected()
@@ -422,7 +504,7 @@ popup.Size = UDim2.fromScale(0.8, 0.55)
 popup.BackgroundTransparency = 1
 popup.Visible = false
 popup.ZIndex = 20
-popup.Parent = gui
+popup.Parent = fxGui
 
 local popupAspect = Instance.new("UIAspectRatioConstraint")
 popupAspect.AspectRatio = 1
@@ -578,7 +660,7 @@ local function showDrop(info, upgraded)
 	showingTier = tier
 	if effects then effects:Destroy() end
 	effects = Instance.new("Folder")
-	effects.Parent = gui
+	effects.Parent = fxGui
 
 	local color = info.rarity.color
 	local height = gui.AbsoluteSize.Y
@@ -676,7 +758,8 @@ end
 -- только в Studio: клавиши 1-4 показывают анимации (яйца не выдаются)
 if game:GetService("RunService"):IsStudio() then
 	local keys = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4 }
-	game:GetService("UserInputService").InputBegan:Connect(function(input)
+	game:GetService("UserInputService").InputBegan:Connect(function(input, typing)
+		if typing then return end -- цифры в поле цены не запускают анимацию
 		local tier = keys[input.KeyCode]
 		if tier then
 			showingTier = 0
