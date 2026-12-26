@@ -3,12 +3,14 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
+local PolicyService = game:GetService("PolicyService")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
 local MemoryStoreService = game:GetService("MemoryStoreService")
 
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
 local EGGS = Config.EGGS
+local Donate = require(ReplicatedStorage:WaitForChild("DonateConfig"))
 local PetConfig = require(ReplicatedStorage:WaitForChild("PetConfig"))
 
 local MAX_TAPS_PER_SECOND = 15
@@ -38,6 +40,14 @@ local levelRemote = makeRemote("EggLevelUp")
 local openRemote = makeRemote("PetOpen")
 local equipRemote = makeRemote("PetEquip")
 local claimRemote = makeRemote("PetClaim")
+
+local feedRemote = makeRemote("EggFeed")
+local FEED_MIN_ID = 9 -- с какого яйца писать в ленту находок (9 = необычные и выше)
+local function announce(player, id)
+	if id >= FEED_MIN_ID then
+		feedRemote:FireAllClients(player.UserId, player.DisplayName, id)
+	end
+end
 
 local sessions = {} -- [player] = данные загруженного игрока
 
@@ -94,6 +104,9 @@ local function serialize(player, session)
 		pet = player:GetAttribute("Pet"),
 		incubator = table.clone(session.incubator),
 		claims = claims,
+		receipts = table.clone(session.receipts),
+		starterBought = session.starterBought,
+		instantHatch = session.instantHatch,
 		selected = player:GetAttribute("SelectedEgg"),
 	}
 end
@@ -239,6 +252,9 @@ local function onJoin(player)
 		canSave = canSave,
 		claims = data.claims or {},
 		boosts = data.boosts or {},
+		receipts = data.receipts or {}, -- уже выданные покупки
+		starterBought = data.starterBought or false,
+		instantHatch = data.instantHatch or 0,
 		soldDay = data.soldDay or 0,
 		soldToday = data.soldToday or 0,
 		daily = data.daily,
@@ -254,6 +270,7 @@ local function onJoin(player)
 	local selected = data.selected or 1
 	player:SetAttribute("SelectedEgg", EGGS[selected] and selected or 1)
 	player:SetAttribute("Luck", session.luck)
+	player:SetAttribute("StarterBought", session.starterBought)
 	for name, ends in pairs(session.boosts) do
 		player:SetAttribute("Boost_" .. name, ends)
 	end
@@ -358,11 +375,13 @@ local function doTap(player, session)
 	chance *= session.adminChance or 1
 	if session.adminMax then chance = 100 end
 	if session.adminNext or math.random() * 100 < chance then
+		local forced = session.adminNext or session.adminMax
 		local id = session.adminNext or rollEgg(1, session.adminMax and 100 or (boosted(session, "magnet") and 3 or 1), session.adminMax and 100000 or 1)
 		session.adminNext = nil
 		session.eggs[tostring(id)].Value += 1
 		daily.drops += 1
 		dropRemote:FireClient(player, id)
+		if not forced then announce(player, id) end
 	end
 end
 
@@ -383,7 +402,7 @@ task.spawn(function()
 	while true do
 		task.wait(0.25)
 		for player, session in pairs(sessions) do
-			if not session.leaving and boosted(session, "auto") then
+			if not session.leaving and (boosted(session, "auto") or player:GetAttribute("PassAuto")) then
 				doTap(player, session)
 			end
 		end
@@ -438,7 +457,14 @@ openRemote.OnServerEvent:Connect(function(player, id, wanted)
 	for _, slot in ipairs(order) do
 		if not session.incubator[tostring(slot)] then
 			source.Value -= 1
-			setSlot(player, session, slot, { egg = id, ready = os.time() + (Config.TEST_RED and RunService:IsStudio() and 10 or PetConfig.hatchTime(id)) })
+			local seconds = PetConfig.hatchTime(id)
+			if player:GetAttribute("PassVIP") then seconds //= 2 end
+			if Config.TEST_RED and RunService:IsStudio() then seconds = 10 end
+			if session.instantHatch > 0 then -- купленное ускорение, которое ещё не потрачено
+				session.instantHatch -= 1
+				seconds = 0
+			end
+			setSlot(player, session, slot, { egg = id, ready = os.time() + seconds })
 			fixSelected(player, session)
 			marketRemote:FireClient(player, "message", "Яйцо в инкубаторе!")
 			return
@@ -495,6 +521,7 @@ rouletteRemote.OnServerInvoke = function(player, betId, targetId, count)
 	source.Value -= count
 	if win then
 		session.eggs[tostring(targetId)].Value += 1
+		task.delay(3.5, announce, player, targetId)
 	end
 	fixSelected(player, session)
 	return { win = win }
@@ -517,7 +544,13 @@ dailyRemote.OnServerInvoke = function(player, action, id)
 
 	if action == "reward" and not taken and daily.taps >= Config.DAILY_REWARD_TAPS then
 		daily.rewardDay, daily.streak, taken = daily.day, streak, true
-		session.coins.Value += Config.DAILY_REWARDS[slot]
+		local coins = Config.DAILY_REWARDS[slot]
+		if player:GetAttribute("PassVIP") then
+			local extra = math.floor(coins * Donate.VIP_DAILY_BONUS)
+			coins += extra
+			marketRemote:FireClient(player, "message", "👑 VIP бонус: +" .. extra .. " монет")
+		end
+		session.coins.Value += coins
 		if slot == Config.DAILY_CHEST_DAY then
 			local eggId = rollEgg(9)
 			session.eggs[tostring(eggId)].Value += 1
@@ -708,6 +741,17 @@ end
 
 local actions = {}
 
+-- по правилам Roblox части игроков нельзя торговать тем, на что влияют покупки
+local function canTrade(player, session)
+	if session.canTrade == nil then
+		local ok, policy = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+		if ok then session.canTrade = policy.IsPaidItemTradingAllowed end
+	end
+	if active(player) ~= session then return false end
+	if not session.canTrade then notify(player, "Торговля на аукционе тебе недоступна") end
+	return session.canTrade == true
+end
+
 function actions.sync(player)
 	refreshBoard()
 	marketRemote:FireClient(player, "lots", board)
@@ -771,9 +815,11 @@ function actions.chest(player, session)
 	local id = rollEgg(9) -- с 9-го начинаются необычные
 	session.eggs[tostring(id)].Value += 1
 	dropRemote:FireClient(player, id)
+	announce(player, id)
 end
 
 function actions.list(player, session, eggId, price, duration)
+	if not canTrade(player, session) then return end
 	if not isEggId(eggId) or not isWhole(price, 1, Config.MAX_PRICE) then return end
 	if not table.find(Config.DURATIONS, duration) then return end
 	if not session.canSave or not lotStore then return notify(player, "Аукцион сейчас недоступен") end
@@ -860,6 +906,7 @@ function actions.cancel(player, session, lotId)
 end
 
 function actions.bid(player, session, lotId, amount)
+	if not canTrade(player, session) then return end
 	if type(lotId) ~= "string" or #lotId < 1 or #lotId > 50 then return end
 	if not isWhole(amount, 1, Config.MAX_PRICE) then return end
 	if not session.canSave or not lotStore then return notify(player, "Аукцион сейчас недоступен") end
@@ -1135,3 +1182,74 @@ adminHook.OnInvoke = function(player, action, value, amount)
 end
 
 adminHook.Parent = game:GetService("ServerStorage")
+
+-- ===== МАГАЗИН ЗА РОБУКСЫ =====
+local shopHook = Instance.new("BindableFunction")
+shopHook.Name = "EggShopHook"
+
+local function addBoost(player, session, name, minutes)
+	session.boosts[name] = math.max(os.time(), session.boosts[name] or 0) + minutes * 60
+	player:SetAttribute("Boost_" .. name, session.boosts[name])
+end
+
+-- оставшееся время в инкубаторе умножается на factor; возвращает число ускоренных яиц
+local function speedUp(player, session, factor)
+	local count = 0
+	for slot = 1, PetConfig.SLOTS do
+		local item = session.incubator[tostring(slot)]
+		if item and item.ready > os.time() then
+			local left = math.floor((item.ready - os.time()) * factor)
+			setSlot(player, session, slot, { egg = item.egg, ready = os.time() + left })
+			count += 1
+		end
+	end
+	return count
+end
+
+local grants = {}
+
+function grants.starter(player, session)
+	for _, name in ipairs({ "double", "magnet", "auto" }) do
+		addBoost(player, session, name, Donate.STARTER_MINUTES)
+	end
+	session.starterBought = true
+	player:SetAttribute("StarterBought", true)
+	return "🔥 Стартовый набор активирован!"
+end
+
+function grants.double(player, session)
+	addBoost(player, session, "double", Donate.BOOST_MINUTES)
+	return "🍀 Двойная удача +" .. Donate.BOOST_MINUTES .. " мин!"
+end
+
+function grants.magnet(player, session)
+	addBoost(player, session, "magnet", Donate.BOOST_MINUTES)
+	return "🧲 Магнит редких +" .. Donate.BOOST_MINUTES .. " мин!"
+end
+
+function grants.hatch(player, session)
+	if speedUp(player, session, 0) > 0 then return "⚡ Готово! Забирай питомцев" end
+	-- пока шла оплата, всё вылупилось само: покупка не сгорает
+	session.instantHatch += 1
+	return "⚡ Следующее яйцо вылупится мгновенно!"
+end
+
+shopHook.OnInvoke = function(player, key, purchaseId)
+	local session = active(player)
+	if not session then return false end
+	if key == "vip" then -- VIP куплен, пока яйца уже лежали в инкубаторе
+		speedUp(player, session, 0.5)
+		return true
+	end
+	if not grants[key] or not purchaseId then return false end
+	local studio = RunService:IsStudio()
+	if not session.canSave and not studio then return false end
+	if not table.find(session.receipts, purchaseId) then -- одна оплата = одна выдача
+		table.insert(session.receipts, purchaseId)
+		if #session.receipts > 100 then table.remove(session.receipts, 1) end
+		notify(player, grants[key](player, session))
+	end
+	return save(player) or studio
+end
+
+shopHook.Parent = game:GetService("ServerStorage")
