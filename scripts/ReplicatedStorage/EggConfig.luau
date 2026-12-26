@@ -19,6 +19,7 @@ Config.RARITIES = {
 	{ name = "Необычное", color = Color3.fromRGB(100, 220, 100) },
 	{ name = "Редкое", color = Color3.fromRGB(80, 170, 255) },
 	{ name = "Мифическое", color = Color3.fromRGB(255, 180, 40) },
+	{ name = "Божественное", color = Color3.fromRGB(255, 50, 75) },
 }
 
 -- порядок как на спрайт-листе: слева направо, сверху вниз
@@ -56,7 +57,14 @@ end
 
 function Config.apply(image, id)
 	local egg = Config.EGGS[id]
-	if Config.FULL_SHEET then
+	-- после питомца в той же картинке могло остаться 3D окошко
+	local old = image:FindFirstChild("Pet3D")
+	if old then old:Destroy() end
+	if egg.secret then
+		image.Image = "rbxassetid://" .. string.format("%.0f", Config.ATLAS_RED)
+		image.ImageRectSize = Vector2.new(256, 256)
+		image.ImageRectOffset = egg.offset
+	elseif Config.FULL_SHEET then
 		-- Roblox уменьшает лист 2048x1024 до 1024x512, поэтому клетка 128
 		local column = (id - 1) % 8
 		local row = math.floor((id - 1) / 8)
@@ -83,6 +91,25 @@ local prices = {
 }
 for i, egg in ipairs(Config.EGGS) do
 	egg.price = prices[i]
+end
+
+-- ===== 10 БОЖЕСТВЕННЫХ (КРАСНЫХ) ЯИЦ =====
+Config.ATLAS_RED = 128200214218510 -- загрузи eggs_red.png и впиши сюда ID картинки
+Config.RED_WEIGHT = 1 -- вес каждого: больше число = чаще падают
+Config.TEST_RED = false -- true: только в Studio выдаёт все красные яйца и питомцев, прогресс не сохраняется
+
+for i, name in ipairs({ "Пламенное", "Чешуйчатое", "Павлинье", "Грозовое", "Рубиновое",
+	"Пучинное", "Вулканическое", "Ангельское", "Демоническое", "Императорское" }) do
+	Config.EGGS[32 + i] = {
+		id = 32 + i,
+		name = name,
+		weight = Config.RED_WEIGHT,
+		rarity = Config.RARITIES[5],
+		secret = true, -- только за тапы: не апгрейд, не рулетка, не сундук, не выкуп
+		price = 100000, -- подсказка цены для аукциона
+		offset = Vector2.new((i - 1) % 4 * 256, (i - 1) // 4 * 256),
+	}
+	Config.TOTAL_WEIGHT += Config.RED_WEIGHT
 end
 
 -- улучшение "удача": +0.25% к шансу яйца за каждый уровень
@@ -117,7 +144,7 @@ Config.ROULETTE_MAX = 0.75 -- самый большой шанс
 -- шанс от 0 до 1; ставить можно только на яйцо дороже своего
 function Config.rouletteChance(betId, targetId, count)
 	local bet, target = Config.EGGS[betId], Config.EGGS[targetId]
-	if target.price <= bet.price then return 0 end
+	if bet.secret or target.secret or target.price <= bet.price then return 0 end
 	return math.min(Config.ROULETTE_MAX, bet.price * count / target.price * Config.ROULETTE_RATE)
 end
 
