@@ -286,7 +286,7 @@ local function pick(forBet)
 		else
 			fits = egg.price > Config.EGGS[betId].price
 		end
-		if fits then
+		if fits and not egg.secret then
 			local card = button(grid, "", UDim2.new(), UDim2.new(), CARD)
 			card.LayoutOrder = id
 			make("UIStroke", card, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = egg.rarity.color, Thickness = 2 })
