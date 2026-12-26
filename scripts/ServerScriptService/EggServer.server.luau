@@ -167,7 +167,10 @@ end
 
 local function onJoin(player)
 	while leavingIds[player.UserId] do task.wait() end
-	local data = store and load(player)
+	-- проверка в Studio: сохранение не читаем и не пишем
+	local testing = Config.TEST_RED and RunService:IsStudio()
+	local data = nil
+	if not testing then data = store and load(player) end
 	local canSave = data ~= nil
 	if not data then
 		if not RunService:IsStudio() then
@@ -191,6 +194,14 @@ local function onJoin(player)
 			end)
 		end
 		return
+	end
+
+	if testing then
+		data.eggs, data.pets, data.taps, data.pet = {}, {}, 5000, 202
+		for i = 1, 10 do
+			data.eggs[tostring(32 + i)] = 2
+			data.pets[tostring(192 + i)] = 1
+		end
 	end
 
 	local saved = data.eggs or {}
@@ -289,9 +300,11 @@ local function isWhole(n, low, high)
 end
 
 -- minId - самое плохое яйцо, которое может выпасть; rare - во сколько раз чаще редкие
-local function rollEgg(minId, rare)
+local function rollEgg(minId, rare, red)
 	local function weight(egg)
 		if egg.id < (minId or 1) then return 0 end
+		-- красные падают только за тапы, без магнита и сундуков
+		if egg.secret then return minId and minId > 1 and 0 or egg.weight * (red or 1) end
 		return egg.id > 16 and egg.weight * (rare or 1) or egg.weight
 	end
 	local total = 0
@@ -342,8 +355,11 @@ local function doTap(player, session)
 	daily.taps += 1
 	local chance = Config.DROP_CHANCE + session.luck * Config.LUCK_BONUS
 	if boosted(session, "double") then chance *= 2 end
-	if math.random() * 100 < chance then
-		local id = rollEgg(1, boosted(session, "magnet") and 3 or 1)
+	chance *= session.adminChance or 1
+	if session.adminMax then chance = 100 end
+	if session.adminNext or math.random() * 100 < chance then
+		local id = session.adminNext or rollEgg(1, session.adminMax and 100 or (boosted(session, "magnet") and 3 or 1), session.adminMax and 100000 or 1)
+		session.adminNext = nil
 		session.eggs[tostring(id)].Value += 1
 		daily.drops += 1
 		dropRemote:FireClient(player, id)
@@ -383,7 +399,7 @@ end)
 
 upgradeRemote.OnServerEvent:Connect(function(player, id)
 	local session = active(player)
-	if not session or not isEggId(id) or not EGGS[id + 1] then return end
+	if not session or not isEggId(id) or not EGGS[id + 1] or EGGS[id].secret or EGGS[id + 1].secret then return end
 	local source = session.eggs[tostring(id)]
 	if source.Value < EGGS[id].cost then return end
 	source.Value -= EGGS[id].cost
@@ -422,7 +438,7 @@ openRemote.OnServerEvent:Connect(function(player, id, wanted)
 	for _, slot in ipairs(order) do
 		if not session.incubator[tostring(slot)] then
 			source.Value -= 1
-			setSlot(player, session, slot, { egg = id, ready = os.time() + PetConfig.hatchTime(id) })
+			setSlot(player, session, slot, { egg = id, ready = os.time() + (Config.TEST_RED and RunService:IsStudio() and 10 or PetConfig.hatchTime(id)) })
 			fixSelected(player, session)
 			marketRemote:FireClient(player, "message", "Яйцо в инкубаторе!")
 			return
@@ -438,9 +454,11 @@ claimRemote.OnServerEvent:Connect(function(player, slot)
 	local item = session.incubator[tostring(slot)]
 	if not item or os.time() < item.ready then return end
 	local petId = PetConfig.roll(item.egg)
-	session.pets[tostring(petId)].Value += 1
+	if petId then
+		session.pets[tostring(petId)].Value += 1
+	end
 	setSlot(player, session, slot, nil)
-	openRemote:FireClient(player, item.egg, petId)
+	openRemote:FireClient(player, item.egg, petId or 0)
 end)
 
 -- 0 - снять питомца
@@ -698,6 +716,7 @@ end
 -- mode: "one" - одно яйцо, "extra" - все повторки (одно остаётся)
 function actions.sell(player, session, id, mode)
 	if not isEggId(id) then return end
+	if EGGS[id].secret then return notify(player, "Божественные яйца игра не выкупает") end
 	local value = session.eggs[tostring(id)]
 	local amount = mode == "extra" and value.Value - 1 or 1
 	amount = math.min(amount, value.Value, countEggs(session) - 1)
@@ -982,3 +1001,137 @@ game:BindToClose(function()
 		task.wait()
 	end
 end)
+
+-- ===== МОСТ ДЛЯ АДМИН-ПАНЕЛИ =====
+-- BindableFunction в ServerStorage: вызвать могут только серверные скрипты, игроки его не видят
+local adminHook = Instance.new("BindableFunction")
+adminHook.Name = "EggAdminHook"
+
+local LIMIT = 1e12
+
+adminHook.OnInvoke = function(player, action, value, amount)
+	local session = active(player)
+	if not session then return false, "Данные игрока ещё грузятся" end
+
+	local history = session.adminUndo or {}
+	session.adminUndo = history
+
+	local function set(object, n)
+		object.Value = math.clamp(n, 0, LIMIT)
+	end
+
+	-- меняет число и запоминает разницу: отмена не сотрёт то, что заработано после
+	local function change(object, n, after)
+		local old = object.Value
+		set(object, n)
+		local difference = object.Value - old
+		if after then after() end
+		table.insert(history, function()
+			set(object, object.Value - difference)
+			if after then after() end
+		end)
+	end
+
+	local function refreshLevel()
+		local level = Config.levelOf(session.taps.Value)
+		session.paidLevel = level -- без лавины подарков за уровни
+		player:SetAttribute("Level", level)
+	end
+
+	local function keepOneEgg()
+		if countEggs(session) == 0 then session.eggs["1"].Value = 1 end
+		fixSelected(player, session)
+	end
+
+	local function checkPet()
+		local worn = session.pets[tostring(player:GetAttribute("Pet"))]
+		if worn and worn.Value == 0 then player:SetAttribute("Pet", 0) end
+	end
+
+	local function setLuck(n)
+		session.luck = n
+		player:SetAttribute("Luck", n)
+	end
+
+	if action == "undo" or action == "undoAll" then
+		if #history == 0 then return false, "Отменять нечего" end
+		repeat
+			table.remove(history)()
+		until action == "undo" or #history == 0
+		task.spawn(save, player)
+		return true, action == "undo" and "Последнее действие отменено" or "Всё отменено"
+	end
+
+	if action == "coins" then
+		change(session.coins, session.coins.Value + amount)
+	elseif action == "setCoins" then
+		change(session.coins, amount)
+	elseif action == "taps" or action == "setTaps" then
+		change(session.taps, action == "taps" and session.taps.Value + amount or amount, refreshLevel)
+	elseif action == "luck" then
+		local old = session.luck
+		setLuck(math.clamp(amount, 0, #Config.LUCK_COSTS))
+		table.insert(history, function() setLuck(old) end)
+	elseif action == "maxLuck" then
+		if session.adminMax then return false, "Максимальная удача уже включена" end
+		local old = session.luck
+		setLuck(#Config.LUCK_COSTS)
+		session.adminMax = true -- до отмены или выхода из игры
+		table.insert(history, function()
+			session.adminMax = nil
+			setLuck(old)
+		end)
+	elseif action == "chance" then
+		local old = session.adminChance
+		session.adminChance = math.clamp(amount, 1, 100) -- до выхода из игры
+		table.insert(history, function() session.adminChance = old end)
+	elseif action == "egg" or action == "takeEgg" then
+		if not isEggId(value) or amount < 1 or amount > 100000 then return false, "Количество от 1 до 100000" end
+		local object = session.eggs[tostring(value)]
+		change(object, object.Value + (action == "egg" and amount or -amount), keepOneEgg)
+		if action == "egg" then dropRemote:FireClient(player, value) end
+	elseif action == "nextEgg" then
+		if not isEggId(value) then return false, "Нет такого яйца" end
+		local old = session.adminNext
+		session.adminNext = value
+		table.insert(history, function() session.adminNext = old end)
+	elseif action == "pet" or action == "takePet" then
+		local object = session.pets[tostring(value)]
+		if not object or amount < 1 or amount > 1000 then return false, "Количество от 1 до 1000" end
+		change(object, object.Value + (action == "pet" and amount or -amount), checkPet)
+	elseif action == "boost" then
+		for _, boost in ipairs(Config.BOOSTS) do
+			if boost.id == value then
+				local minutes = math.clamp(amount, 0, 1440) -- 0 выключает
+				local old = session.boosts[value] or 0
+				local function apply(ends)
+					session.boosts[value] = ends
+					player:SetAttribute("Boost_" .. value, ends)
+				end
+				apply(os.time() + minutes * 60)
+				table.insert(history, function() apply(old) end)
+				task.spawn(save, player)
+				return true
+			end
+		end
+		return false, "Нет такого буста"
+	elseif action == "hatch" then
+		for slot = 1, PetConfig.SLOTS do
+			local item = session.incubator[tostring(slot)]
+			if item then
+				local done = { egg = item.egg, ready = os.time() }
+				setSlot(player, session, slot, done)
+				table.insert(history, function()
+					-- только если это яйцо ещё лежит в инкубаторе
+					if session.incubator[tostring(slot)] == done then setSlot(player, session, slot, item) end
+				end)
+			end
+		end
+	else
+		return false, "Нет такой команды"
+	end
+	task.spawn(save, player)
+	return true
+end
+
+adminHook.Parent = game:GetService("ServerStorage")
