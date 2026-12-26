@@ -33,6 +33,7 @@ local dropRemote = makeRemote("EggDrop")
 local selectRemote = makeRemote("EggSelect")
 local upgradeRemote = makeRemote("EggUpgrade")
 local marketRemote = makeRemote("EggMarket")
+local levelRemote = makeRemote("EggLevelUp")
 
 local sessions = {} -- [player] = данные загруженного игрока
 
@@ -76,6 +77,8 @@ local function serialize(player, session)
 		boosts = table.clone(session.boosts),
 		soldDay = session.soldDay,
 		soldToday = session.soldToday,
+		daily = session.daily,
+		paidLevel = session.paidLevel,
 		eggs = eggs,
 		claims = claims,
 		selected = player:GetAttribute("SelectedEgg"),
@@ -197,6 +200,9 @@ local function onJoin(player)
 		boosts = data.boosts or {},
 		soldDay = data.soldDay or 0,
 		soldToday = data.soldToday or 0,
+		daily = data.daily,
+		-- за уровни, набранные до обновления, монеты не выдаются
+		paidLevel = data.paidLevel or Config.levelOf(data.taps or 0),
 		lastAction = 0,
 		lastSync = -10,
 		tapStart = 0,
@@ -210,6 +216,7 @@ local function onJoin(player)
 	for name, ends in pairs(session.boosts) do
 		player:SetAttribute("Boost_" .. name, ends)
 	end
+	player:SetAttribute("Level", Config.levelOf(session.taps.Value))
 	folder.Parent = player
 	stats.Parent = player
 end
@@ -263,13 +270,37 @@ local function boosted(session, name)
 	return (session.boosts[name] or 0) > os.time()
 end
 
+-- прогресс за сегодня; в новые сутки обнуляется, серия наград остаётся
+local function dailyOf(session)
+	local day = os.time() // 86400
+	local daily = session.daily
+	if not daily or daily.day ~= day then
+		daily = {
+			day = day, taps = 0, drops = 0, spins = 0, claimed = {},
+			streak = daily and daily.streak or 0, rewardDay = daily and daily.rewardDay or 0,
+		}
+		session.daily = daily
+	end
+	return daily
+end
+
 local function doTap(player, session)
 	session.taps.Value += 1
+	local level = Config.levelOf(session.taps.Value)
+	if level > session.paidLevel then
+		session.paidLevel = level
+		session.coins.Value += Config.levelReward(level)
+		player:SetAttribute("Level", level)
+		levelRemote:FireClient(player, level, Config.levelReward(level))
+	end
+	local daily = dailyOf(session)
+	daily.taps += 1
 	local chance = Config.DROP_CHANCE + session.luck * Config.LUCK_BONUS
 	if boosted(session, "double") then chance *= 2 end
 	if math.random() * 100 < chance then
 		local id = rollEgg(1, boosted(session, "magnet") and 3 or 1)
 		session.eggs[tostring(id)].Value += 1
+		daily.drops += 1
 		dropRemote:FireClient(player, id)
 	end
 end
@@ -315,6 +346,82 @@ upgradeRemote.OnServerEvent:Connect(function(player, id)
 	fixSelected(player, session)
 	dropRemote:FireClient(player, id + 1, true)
 end)
+
+-- ===== РУЛЕТКА =====
+local ROULETTE_COOLDOWN = 3.5
+
+local rouletteRemote = Instance.new("RemoteFunction")
+rouletteRemote.Name = "EggRoulette"
+rouletteRemote.Parent = ReplicatedStorage
+
+rouletteRemote.OnServerInvoke = function(player, betId, targetId, count)
+	local session = active(player)
+	if not session or not isEggId(betId) or not isEggId(targetId) then return nil end
+	if not isWhole(count, 1, Config.rouletteMaxCount(betId, targetId)) then return nil end
+	if os.clock() - (session.lastSpin or -10) < ROULETTE_COOLDOWN then return nil end
+
+	local source = session.eggs[tostring(betId)]
+	local chance = Config.rouletteChance(betId, targetId, count)
+	-- хотя бы одно яйцо должно остаться даже при проигрыше
+	if chance <= 0 or source.Value < count or countEggs(session) - count < 1 then return nil end
+
+	session.lastSpin = os.clock()
+	dailyOf(session).spins += 1
+	local win = math.random() < chance
+	source.Value -= count
+	if win then
+		session.eggs[tostring(targetId)].Value += 1
+	end
+	fixSelected(player, session)
+	return { win = win }
+end
+
+-- ===== ЕЖЕДНЕВКИ =====
+local dailyRemote = Instance.new("RemoteFunction")
+dailyRemote.Name = "EggDaily"
+dailyRemote.Parent = ReplicatedStorage
+
+-- action: nil - только посмотреть, "reward" - награда дня, "task" + id, "bonus"
+dailyRemote.OnServerInvoke = function(player, action, id)
+	local session = active(player)
+	if not session then return nil end
+	local daily = dailyOf(session)
+	-- номер дня серии, который сейчас можно забрать (или уже забран)
+	local taken = daily.rewardDay == daily.day
+	local streak = taken and daily.streak or (daily.rewardDay == daily.day - 1 and daily.streak + 1 or 1)
+	local slot = (streak - 1) % #Config.DAILY_REWARDS + 1
+
+	if action == "reward" and not taken and daily.taps >= Config.DAILY_REWARD_TAPS then
+		daily.rewardDay, daily.streak, taken = daily.day, streak, true
+		session.coins.Value += Config.DAILY_REWARDS[slot]
+		if slot == Config.DAILY_CHEST_DAY then
+			local eggId = rollEgg(9)
+			session.eggs[tostring(eggId)].Value += 1
+			dropRemote:FireClient(player, eggId)
+		end
+	elseif action == "task" then
+		for _, task_ in ipairs(Config.TASKS) do
+			if task_.id == id and not daily.claimed[id] and daily[task_.stat] >= task_.goal then
+				daily.claimed[id] = true
+				session.coins.Value += task_.reward
+			end
+		end
+	elseif action == "bonus" and not daily.claimed.bonus then
+		local all = true
+		for _, task_ in ipairs(Config.TASKS) do
+			if not daily.claimed[task_.id] then all = false end
+		end
+		if all then
+			daily.claimed.bonus = true
+			session.coins.Value += Config.ALL_TASKS_BONUS
+		end
+	end
+
+	return {
+		taps = daily.taps, drops = daily.drops, spins = daily.spins, claimed = daily.claimed,
+		slot = slot, taken = taken, left = (daily.day + 1) * 86400 - os.time(),
+	}
+end
 
 -- ===== РЫНОК И ОБЩИЙ АУКЦИОН =====
 -- Как устроена защита от дюпа:
