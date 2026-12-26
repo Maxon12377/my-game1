@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
+local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
 local remote = ReplicatedStorage:WaitForChild("EggRoulette")
 local eggs = player:WaitForChild("Eggs")
 
@@ -66,6 +67,7 @@ round(panel, UDim.new(0, 18))
 make("UIGradient", panel, { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(92, 44, 140), Color3.fromRGB(16, 12, 38)) })
 local border = make("UIStroke", panel, { Color = Color3.fromRGB(190, 120, 255), Thickness = 4 })
 local panelScale = make("UIScale", panel, {})
+Windows.add(panel)
 
 local function fit()
 	local size = gui.AbsoluteSize
