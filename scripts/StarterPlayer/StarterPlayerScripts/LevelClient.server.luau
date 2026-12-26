@@ -49,14 +49,50 @@ end
 
 -- ===== плашка уровня под кнопкой рынка =====
 local badgeGui = screen("LevelBadgeGui", 5)
+-- яйцо уровня наполняется цветом, пока растёт опыт
+local LEVEL_EGG = 30 -- какое яйцо показывать (номер из EggConfig)
 local badge = make("TextButton", badgeGui, {
-	Text = "", Position = UDim2.fromOffset(12, 156), Size = UDim2.fromOffset(170, 52), BackgroundColor3 = DARK,
+	Text = "", Position = UDim2.fromOffset(12, 104), Size = UDim2.fromOffset(86, 92), BackgroundTransparency = 1,
 })
-round(badge)
-stroke(badge, BLACK, 3)
-local levelText = text(badge, "", 10, 5, 90, 20, Enum.TextXAlignment.Left)
-local rewardText = text(badge, "", 100, 7, 60, 16, Enum.TextXAlignment.Right)
-rewardText.TextColor3 = YELLOW
+local badgeScale = make("UIScale", badge, {})
+
+local halo = make("Frame", badge, {
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(43, 40), Size = UDim2.fromOffset(64, 64),
+	BackgroundColor3 = GOLD, BackgroundTransparency = 0.7, BorderSizePixel = 0,
+})
+make("UICorner", halo, { CornerRadius = UDim.new(1, 0) })
+TweenService:Create(halo, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+	{ Size = UDim2.fromOffset(78, 78), BackgroundTransparency = 0.45 }):Play()
+
+local function eggImage(parent, color)
+	local image = make("ImageLabel", parent, {
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(76, 76), BackgroundTransparency = 1,
+	})
+	Config.apply(image, LEVEL_EGG)
+	image.ImageColor3 = color
+	return image
+end
+local box = make("Frame", badge, {
+	Position = UDim2.fromOffset(5, 0), Size = UDim2.fromOffset(76, 76), BackgroundTransparency = 1, ZIndex = 2,
+})
+eggImage(box, Color3.fromRGB(85, 70, 110)) -- пустая скорлупа
+local badgeFill = make("Frame", box, {
+	AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0),
+	BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 2,
+})
+eggImage(badgeFill, Color3.new(1, 1, 1)) -- цветная часть растёт снизу
+
+local levelText = text(badge, "", 18, 25, 50, 32)
+levelText.ZIndex, levelText.TextStrokeTransparency = 3, 0
+local rewardText = text(badge, "", 42, 0, 50, 17)
+rewardText.ZIndex, rewardText.TextColor3, rewardText.Rotation = 4, YELLOW, 8
+rewardText.BackgroundColor3, rewardText.BackgroundTransparency = DARK, 0
+round(rewardText, 9)
+stroke(rewardText, GOLD, 1.5)
+local badgeCaption = text(badge, "", 3, 75, 80, 17)
+badgeCaption.ZIndex, badgeCaption.BackgroundColor3, badgeCaption.BackgroundTransparency = 3, DARK, 0
+round(badgeCaption, 9)
+stroke(badgeCaption, BLACK, 2)
 
 local function bar(parent, x, y, w, h)
 	local back = make("Frame", parent, {
@@ -72,7 +108,6 @@ local function bar(parent, x, y, w, h)
 	return fill, caption
 end
 
-local badgeFill, badgeCaption = bar(badge, 10, 30, 150, 15)
 
 -- ===== окно уровней =====
 local WHITE = Color3.new(1, 1, 1)
@@ -195,6 +230,7 @@ local function fillList(level)
 	list.CanvasPosition = Vector2.zero
 end
 
+local shownLevel
 local function update()
 	local level = Config.levelOf(taps.Value)
 	local maxed = level >= Config.MAX_LEVEL
@@ -202,12 +238,18 @@ local function update()
 	local need = Config.levelStart(level + 1) - start
 	local done = maxed and need or taps.Value - start
 
-	levelText.Text = "⭐ Ур. " .. level
+	levelText.Text = tostring(level)
+	if shownLevel and level > shownLevel then -- новый уровень: яйцо подпрыгивает
+		badgeScale.Scale = 1.35
+		TweenService:Create(badgeScale, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
+	shownLevel = level
 	rewardText.Text = maxed and "МАКС" or ("+" .. Config.levelReward(level + 1) .. " 💰")
 	bigLevel.Text = tostring(level)
-	for _, fill in ipairs({ badgeFill, mainFill }) do
-		fill.Size = UDim2.fromScale(done / need, 1)
-	end
+	mainFill.Size = UDim2.fromScale(done / need, 1)
+	-- у картинки яйца есть пустые поля сверху и снизу, поэтому 10%..90%
+	TweenService:Create(badgeFill, TweenInfo.new(0.2), { Size = UDim2.fromScale(1, 0.1 + 0.8 * math.clamp(done / need, 0, 1)) }):Play()
+	badgeCaption.Visible = not maxed
 	badgeCaption.Text = maxed and "" or (done .. " / " .. need)
 	mainCaption.Text = badgeCaption.Text
 	nextText.Text = maxed and "Максимальный уровень!"
