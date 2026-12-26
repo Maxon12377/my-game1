@@ -239,6 +239,13 @@ local function fillProfile(data)
 	make("UICorner", face, { CornerRadius = UDim.new(1, 0) })
 	make("UIStroke", face, { Color = accent, Thickness = 4 })
 	pop(face, 0)
+	if data.vip then -- золотой значок VIP на аватарке
+		local badge = label(header, "👑 VIP", UDim2.fromOffset(19, 86), UDim2.fromOffset(70, 25))
+		badge.BackgroundColor3, badge.BackgroundTransparency, badge.ZIndex = Color3.fromRGB(230, 170, 30), 0, 3
+		round(badge)
+		make("UIStroke", badge, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.fromRGB(255, 240, 150), Thickness = 2 })
+		pop(badge, 0.15)
+	end
 	label(header, data.name, UDim2.fromOffset(110, 18), UDim2.new(1, -122, 0, 30), Enum.TextXAlignment.Left)
 	for _, title in ipairs(TITLES) do
 		if data.taps >= title[1] then
