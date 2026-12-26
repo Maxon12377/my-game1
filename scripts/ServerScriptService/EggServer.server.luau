@@ -9,6 +9,7 @@ local MemoryStoreService = game:GetService("MemoryStoreService")
 
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
 local EGGS = Config.EGGS
+local PetConfig = require(ReplicatedStorage:WaitForChild("PetConfig"))
 
 local MAX_TAPS_PER_SECOND = 15
 local ACTION_COOLDOWN = 0.2
@@ -34,6 +35,9 @@ local selectRemote = makeRemote("EggSelect")
 local upgradeRemote = makeRemote("EggUpgrade")
 local marketRemote = makeRemote("EggMarket")
 local levelRemote = makeRemote("EggLevelUp")
+local openRemote = makeRemote("PetOpen")
+local equipRemote = makeRemote("PetEquip")
+local claimRemote = makeRemote("PetClaim")
 
 local sessions = {} -- [player] = данные загруженного игрока
 
@@ -80,6 +84,15 @@ local function serialize(player, session)
 		daily = session.daily,
 		paidLevel = session.paidLevel,
 		eggs = eggs,
+		pets = (function()
+			local owned = {}
+			for key, value in pairs(session.pets) do
+				if value.Value > 0 then owned[key] = value.Value end
+			end
+			return owned
+		end)(),
+		pet = player:GetAttribute("Pet"),
+		incubator = table.clone(session.incubator),
 		claims = claims,
 		selected = player:GetAttribute("SelectedEgg"),
 	}
@@ -195,10 +208,20 @@ local function onJoin(player)
 		eggs[key] = makeValue(key, saved[key] or 0, folder)
 	end
 
+	local petFolder = Instance.new("Folder")
+	petFolder.Name = "Pets"
+	local pets = {}
+	for _, pet in ipairs(PetConfig.PETS) do
+		local key = tostring(pet.id)
+		pets[key] = makeValue(key, data.pets and data.pets[key] or 0, petFolder)
+	end
+
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	local session = {
 		eggs = eggs,
+		pets = pets,
+		incubator = data.incubator or {}, -- ["1"] = { egg, ready }
 		taps = makeValue("Тапы", data.taps or 0, stats),
 		coins = makeValue("Монеты", data.coins or 0, stats),
 		luck = data.luck or 0,
@@ -224,6 +247,13 @@ local function onJoin(player)
 		player:SetAttribute("Boost_" .. name, ends)
 	end
 	player:SetAttribute("Level", Config.levelOf(session.taps.Value))
+	player:SetAttribute("Pet", data.pet or 0)
+	for slot = 1, PetConfig.SLOTS do
+		local item = session.incubator[tostring(slot)]
+		player:SetAttribute("IncEgg" .. slot, item and item.egg or 0)
+		player:SetAttribute("IncReady" .. slot, item and item.ready or 0)
+	end
+	petFolder.Parent = player
 	folder.Parent = player
 	stats.Parent = player
 end
@@ -352,6 +382,67 @@ upgradeRemote.OnServerEvent:Connect(function(player, id)
 	session.eggs[tostring(id + 1)].Value += 1
 	fixSelected(player, session)
 	dropRemote:FireClient(player, id + 1, true)
+end)
+
+-- ===== ПИТОМЦЫ =====
+local function setSlot(player, session, slot, item)
+	session.incubator[tostring(slot)] = item
+	player:SetAttribute("IncReady" .. slot, item and item.ready or 0)
+	player:SetAttribute("IncEgg" .. slot, item and item.egg or 0)
+end
+
+-- положить яйцо в инкубатор
+openRemote.OnServerEvent:Connect(function(player, id, wanted)
+	local session = active(player)
+	if not session or not isEggId(id) then return end
+	if os.clock() - (session.lastOpen or -10) < 1 then return end
+	session.lastOpen = os.clock()
+	if Config.levelOf(session.taps.Value) < PetConfig.INCUBATOR_LEVEL then
+		marketRemote:FireClient(player, "message", "Инкубатор открывается на " .. PetConfig.INCUBATOR_LEVEL .. " уровне")
+		return
+	end
+	local source = session.eggs[tostring(id)]
+	-- последнее яйцо остаётся у игрока
+	if source.Value < 1 or countEggs(session) < 2 then
+		marketRemote:FireClient(player, "message", "Последнее яйцо положить нельзя")
+		return
+	end
+	-- сначала место, на которое нажал игрок, иначе первое свободное
+	local order = {}
+	if isWhole(wanted, 1, PetConfig.SLOTS) then table.insert(order, wanted) end
+	for slot = 1, PetConfig.SLOTS do table.insert(order, slot) end
+	for _, slot in ipairs(order) do
+		if not session.incubator[tostring(slot)] then
+			source.Value -= 1
+			setSlot(player, session, slot, { egg = id, ready = os.time() + PetConfig.hatchTime(id) })
+			fixSelected(player, session)
+			marketRemote:FireClient(player, "message", "Яйцо в инкубаторе!")
+			return
+		end
+	end
+	marketRemote:FireClient(player, "message", "Инкубатор занят")
+end)
+
+-- забрать вылупившегося питомца
+claimRemote.OnServerEvent:Connect(function(player, slot)
+	local session = active(player)
+	if not session or not isWhole(slot, 1, PetConfig.SLOTS) then return end
+	local item = session.incubator[tostring(slot)]
+	if not item or os.time() < item.ready then return end
+	local petId = PetConfig.roll(item.egg)
+	session.pets[tostring(petId)].Value += 1
+	setSlot(player, session, slot, nil)
+	openRemote:FireClient(player, item.egg, petId)
+end)
+
+-- 0 - снять питомца
+equipRemote.OnServerEvent:Connect(function(player, petId)
+	local session = active(player)
+	if not session or type(petId) ~= "number" then return end
+	local value = session.pets[tostring(petId)]
+	if petId == 0 or (value and value.Value > 0) then
+		player:SetAttribute("Pet", petId)
+	end
 end)
 
 -- ===== РУЛЕТКА =====
