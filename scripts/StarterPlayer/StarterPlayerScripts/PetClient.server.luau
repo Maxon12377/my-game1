@@ -667,7 +667,8 @@ local function updateIncubator()
 		else
 			busy += 1
 			local egg = Config.EGGS[eggId]
-			local part = math.clamp(1 - left / PetConfig.hatchTime(eggId), 0, 1)
+			local total = PetConfig.hatchTime(eggId) / (player:GetAttribute("PassVIP") and 2 or 1)
+			local part = math.clamp(1 - left / total, 0, 1)
 			slot.name.Text = egg.name
 			slot.name.TextColor3 = egg.rarity.color
 			slot.rarity.Text = egg.rarity.name
@@ -727,7 +728,7 @@ function openPicker(slot)
 			Config.apply(image, egg.id)
 			text("TextLabel", card, egg.name, UDim2.fromOffset(6, 82), UDim2.fromOffset(104, 20))
 			text("TextLabel", card, "x" .. count, UDim2.fromOffset(6, 102), UDim2.fromOffset(104, 16))
-			text("TextLabel", card, "⏳ " .. PetConfig.formatTime(PetConfig.hatchTime(egg.id)), UDim2.fromOffset(6, 120), UDim2.fromOffset(104, 16)).TextColor3 = YELLOW
+			text("TextLabel", card, "⏳ " .. PetConfig.formatTime(PetConfig.hatchTime(egg.id) // (player:GetAttribute("PassVIP") and 2 or 1)), UDim2.fromOffset(6, 120), UDim2.fromOffset(104, 16)).TextColor3 = YELLOW
 			card.Activated:Connect(function()
 				picker.Visible = false
 				openRemote:FireServer(egg.id, slot)
