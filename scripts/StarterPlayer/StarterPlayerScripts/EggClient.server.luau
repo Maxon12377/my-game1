@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
 local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
+local Style = require(ReplicatedStorage:WaitForChild("WindowStyle"))
 local selectRemote = ReplicatedStorage:WaitForChild("EggSelect")
 local upgradeRemote = ReplicatedStorage:WaitForChild("EggUpgrade")
 local tapRemote = ReplicatedStorage:WaitForChild("EggTap")
@@ -179,10 +180,14 @@ local function makeButton(parent, text, color)
 	button.Parent = parent
 	round(button)
 
-	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = 90
-	gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 175, 190))
-	gradient.Parent = button
+	if text ~= "" then
+		Style.button(button)
+	else -- карточка: мягкая тень снизу
+		local shade = Instance.new("UIGradient")
+		shade.Rotation = 90
+		shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 175, 190))
+		shade.Parent = button
+	end
 
 	-- анимации: наведение увеличивает, нажатие вдавливает
 	local buttonScale = Instance.new("UIScale")
@@ -218,15 +223,8 @@ local function makeLayer(name, order)
 end
 
 local panelGui = makeLayer("EggPanels", 8)
+panelGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- чтобы украшения окон лежали под содержимым
 local fxGui = makeLayer("EggEffects", 10)
-
-local function gradient(object, top, bottom, rotation)
-	local g = Instance.new("UIGradient")
-	g.Rotation = rotation or 90
-	g.Color = ColorSequence.new(top, bottom)
-	g.Parent = object
-	return g
-end
 
 local function outline(object, color, thickness)
 	local stroke = Instance.new("UIStroke")
@@ -237,7 +235,7 @@ local function outline(object, color, thickness)
 	return stroke
 end
 
-local function makePanel(title, accent)
+local function makePanel(title, themeName)
 	local panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.52)
@@ -247,9 +245,7 @@ local function makePanel(title, accent)
 	panel.ZIndex = 10
 	panel.Active = true -- чтобы клики не проходили к яйцу
 	panel.Parent = panelGui
-	round(panel)
-	gradient(panel, Color3.fromRGB(62, 48, 112), Color3.fromRGB(20, 16, 40))
-	outline(panel, accent, 5)
+	local theme = Style.window(panel, themeName, { plate = false })
 
 	local banner = Instance.new("Frame")
 	banner.Position = UDim2.fromOffset(10, 10)
@@ -258,8 +254,7 @@ local function makePanel(title, accent)
 	banner.BorderSizePixel = 0
 	banner.ZIndex = 11
 	banner.Parent = panel
-	round(banner)
-	gradient(banner, accent, accent:Lerp(Color3.new(0, 0, 0), 0.4))
+	Style.banner(banner, themeName)
 
 	local header = Instance.new("TextLabel")
 	header.Position = UDim2.fromOffset(60, 8)
@@ -277,7 +272,7 @@ local function makePanel(title, accent)
 	close.Position = UDim2.new(1, -50, 0, 7)
 	close.Size = UDim2.fromOffset(42, 42)
 	close.ZIndex = 12
-	outline(close, Color3.new(1, 1, 1), 2)
+	Style.close(close)
 	close.Activated:Connect(function()
 		panel.Visible = false
 	end)
@@ -288,7 +283,7 @@ local function makePanel(title, accent)
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
 	scroll.ScrollBarThickness = 6
-	scroll.ScrollBarImageColor3 = accent
+	scroll.ScrollBarImageColor3 = theme.accent
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new()
 	scroll.ZIndex = 11
@@ -322,12 +317,12 @@ local function makePanel(title, accent)
 end
 
 -- цвет карточки по редкости
-local function cardColor(info)
-	return info.rarity.color:Lerp(Color3.fromRGB(34, 28, 62), 0.72)
+local function cardColor(info, themeName)
+	return info.rarity.color:Lerp(Style.THEMES[themeName].card, 0.72)
 end
 
-local function makeCard(parent, info)
-	local card = makeButton(parent, "", cardColor(info))
+local function makeCard(parent, info, themeName)
+	local card = makeButton(parent, "", cardColor(info, themeName))
 	card.LayoutOrder = info.id
 	card.ZIndex = 12
 	outline(card, info.rarity.color, 3)
@@ -384,17 +379,17 @@ local function makeCard(parent, info)
 	return card, bottom, middle
 end
 
-local inventoryPanel, inventoryList = makePanel("🎒 Инвентарь", Color3.fromRGB(70, 150, 255))
-local chancePanel, chanceList = makePanel("🎲 Шансы выпадения", Color3.fromRGB(255, 135, 60))
+local inventoryPanel, inventoryList = makePanel("🎒 Инвентарь", "crate")
+local chancePanel, chanceList = makePanel("🎲 Шансы выпадения", "casino")
 
 local inventoryCards = {}
 
 for _, info in ipairs(Config.EGGS) do
-	local _, chanceLabel = makeCard(chanceList, info)
+	local _, chanceLabel = makeCard(chanceList, info, "casino")
 	local oneIn = math.floor(Config.TOTAL_WEIGHT / info.weight + 0.5)
 	chanceLabel.Text = percent(info.weight) .. " (1 из " .. oneIn .. ")"
 
-	local card, countLabel = makeCard(inventoryList, info)
+	local card, countLabel = makeCard(inventoryList, info, "crate")
 	table.insert(inventoryCards, { card = card, info = info })
 	local value = eggs:WaitForChild(tostring(info.id))
 	local function update()
@@ -422,13 +417,13 @@ local function updateBadge()
 end
 
 -- апгрейдер: много одинаковых яиц превращаются в одно следующее
-local upgradePanel, upgradeList = makePanel("⚡ Апгрейд", Color3.fromRGB(70, 200, 90))
+local upgradePanel, upgradeList = makePanel("⚡ Апгрейд", "forge")
 
 for _, info in ipairs(Config.EGGS) do
 	local nextEgg = Config.EGGS[info.id + 1]
 	if not nextEgg or nextEgg.secret then break end
 
-	local card, progress, target = makeCard(upgradeList, info)
+	local card, progress, target = makeCard(upgradeList, info, "forge")
 	target.Text = "→ " .. nextEgg.name
 	target.TextColor3 = nextEgg.rarity.color
 
@@ -436,7 +431,7 @@ for _, info in ipairs(Config.EGGS) do
 	local function update()
 		local ready = value.Value >= info.cost
 		progress.Text = value.Value .. " / " .. info.cost .. (ready and " ЖМИ!" or "")
-		card.BackgroundColor3 = ready and Color3.fromRGB(50, 150, 65) or cardColor(info)
+		card.BackgroundColor3 = ready and Color3.fromRGB(50, 150, 65) or cardColor(info, "forge")
 	end
 	value.Changed:Connect(update)
 	update()
