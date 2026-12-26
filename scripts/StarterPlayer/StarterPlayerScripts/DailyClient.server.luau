@@ -169,7 +169,8 @@ local bonus = pill(panel, 10, 180 + #Config.TASKS * 58, W - 20, 34, 17)
 
 local busy = false
 local function request(action, id)
-	if busy then return end
+	-- пропускаем только фоновое обновление, нажатия игрока не теряются
+	if busy and not action then return end
 	busy = true
 	local ok, data = pcall(remote.InvokeServer, remote, action, id)
 	busy = false
