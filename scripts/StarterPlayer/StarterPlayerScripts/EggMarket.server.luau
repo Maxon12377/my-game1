@@ -440,14 +440,81 @@ local open = button(gui, "💰 Рынок", UDim2.fromOffset(12, 102), UDim2.fro
 		render()
 	end
 end)
--- радужная обводка, которая крутится по кругу
-local rainbow = make("UIStroke", open, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = Color3.new(1, 1, 1), Thickness = 5 })
-local points = {}
-for i = 0, 6 do
-	table.insert(points, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV((i % 6) / 6, 0.9, 1)))
+-- ===== КРАСИВАЯ КНОПКА РЫНКА: перелив, свечение, блик и искорки =====
+do
+	local RunService = game:GetService("RunService")
+	local white = Color3.new(1, 1, 1)
+
+	local function corner(object, radius)
+		local found = object:FindFirstChildOfClass("UICorner") or make("UICorner", object, {})
+		found.CornerRadius = UDim.new(0, radius)
+	end
+	corner(open, 14)
+
+	local border = make("UIStroke", open, { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = white, Thickness = 3.5 })
+	local borderColors = make("UIGradient", border, {})
+
+	-- мягкое свечение вокруг кнопки
+	local halo = make("Frame", open, { Position = UDim2.fromOffset(-5, -5), Size = UDim2.new(1, 10, 1, 10), BackgroundTransparency = 1 })
+	corner(halo, 18)
+	local glow = make("UIStroke", halo, { Color = white, Thickness = 4, Transparency = 0.7 })
+	local glowColors = make("UIGradient", glow, {})
+
+	-- блик
+	local shine = make("Frame", open, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = white, BorderSizePixel = 0 })
+	corner(shine, 14)
+	local light = make("UIGradient", shine, {
+		Rotation = 20,
+		Offset = Vector2.new(-1, 0),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.4, 1),
+			NumberSequenceKeypoint.new(0.5, 0.45),
+			NumberSequenceKeypoint.new(0.6, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	})
+	TweenService:Create(light,
+		TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 2),
+		{ Offset = Vector2.new(1, 0) }):Play()
+
+	-- цвета плавно перетекают по рамке, без резких стыков
+	RunService.RenderStepped:Connect(function()
+		local time = os.clock()
+		local points = {}
+		for i = 0, 8 do
+			local hue = (i / 8 * 0.7 - time * 0.18) % 1
+			table.insert(points, ColorSequenceKeypoint.new(i / 8, Color3.fromHSV(hue, 0.6, 1)))
+		end
+		local colors = ColorSequence.new(points)
+		borderColors.Color = colors
+		glowColors.Color = colors
+		glow.Transparency = 0.65 + math.sin(time * 2.5) * 0.2
+	end)
+
+	-- искорки, вспыхивающие по краям
+	task.spawn(function()
+		while true do
+			task.wait(0.35)
+			local star = make("TextLabel", open, {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(math.random(3, 97) / 100, math.random(0, 1)),
+				Size = UDim2.fromOffset(4, 4),
+				BackgroundTransparency = 1,
+				Text = "✦",
+				TextScaled = true,
+				TextColor3 = Color3.fromRGB(255, 250, 200),
+			})
+			local grow = TweenService:Create(star,
+				TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, true),
+				{ Size = UDim2.fromOffset(18, 18), Rotation = 90 })
+			grow.Completed:Connect(function()
+				star:Destroy()
+			end)
+			grow:Play()
+		end
+	end)
 end
-local spin = make("UIGradient", rainbow, { Color = ColorSequence.new(points) })
-TweenService:Create(spin, TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = 360 }):Play()
 
 coins.Changed:Connect(refresh)
 player:GetAttributeChangedSignal("Luck"):Connect(refresh)
