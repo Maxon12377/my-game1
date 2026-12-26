@@ -51,6 +51,8 @@ local function play(sound, pitch)
 		copy:Destroy()
 	end)
 	copy:Play()
+	-- если звук не загрузился, Ended не сработает: удаляем по таймеру
+	game:GetService("Debris"):AddItem(copy, 10)
 end
 
 local gui = Instance.new("ScreenGui")
@@ -691,8 +693,17 @@ local function flash(color, strength)
 	tween(f, 0.5, { BackgroundTransparency = 1 })
 end
 
-local function showDrop(info, upgraded)
+-- поверх открытого окна выскакивают только яйца не ниже этой редкости
+-- 1 обычное, 2 необычное, 3 редкое, 4 мифическое, 5 божественное
+local MIN_TIER_OVER_WINDOW = 3
+
+local function showDrop(info, upgraded, fromChest)
 	local tier = info.secret and 5 or math.floor((info.id - 1) / 8) + 1
+	-- апгрейд и сундук игрок открывает сам, их показываем всегда
+	if tier < MIN_TIER_OVER_WINDOW and not upgraded and not fromChest and Windows.isOpen() then
+		play(dropSounds[tier], TIER_PITCH[tier])
+		return
+	end
 	-- обычное яйцо не должно перебивать анимацию более редкого
 	if popup.Visible and tier < showingTier then return end
 
@@ -809,7 +820,7 @@ if game:GetService("RunService"):IsStudio() then
 	end)
 end
 
-dropRemote.OnClientEvent:Connect(function(id, upgraded)
+dropRemote.OnClientEvent:Connect(function(id, upgraded, fromChest)
 	local info = Config.EGGS[id]
 	if upgraded then
 		dropText.Text = "Апгрейд: " .. info.name .. " · " .. info.rarity.name
@@ -820,5 +831,5 @@ dropRemote.OnClientEvent:Connect(function(id, upgraded)
 		newEggs += 1
 		updateBadge()
 	end
-	showDrop(info, upgraded)
+	showDrop(info, upgraded, fromChest)
 end)
