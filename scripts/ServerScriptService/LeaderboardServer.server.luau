@@ -145,14 +145,14 @@ profileRemote.Parent = ReplicatedStorage
 local profiles = {} -- [userId] = { time, data } для тех, кого нет на сервере
 local lastAsk = {}
 
-local function makeProfile(userId, taps, coins, luck, selected, count)
+local function makeProfile(userId, taps, coins, luck, selected, pet, count)
 	local eggs = {}
 	for id = 1, 32 do
 		eggs[id] = count(tostring(id))
 	end
 	return {
 		userId = userId, name = names[userId] or "Игрок",
-		taps = taps, coins = coins, luck = luck, selected = selected, eggs = eggs,
+		taps = taps, coins = coins, luck = luck, selected = selected, pet = pet, eggs = eggs,
 	}
 end
 
@@ -167,7 +167,7 @@ profileRemote.OnServerInvoke = function(player, userId)
 		if not values then return nil end
 		names[userId] = other.Name
 		return makeProfile(userId, values.taps, values.coins, other:GetAttribute("Luck") or 0,
-			other:GetAttribute("SelectedEgg") or 1, function(key)
+			other:GetAttribute("SelectedEgg") or 1, other:GetAttribute("Pet") or 0, function(key)
 				local value = other.Eggs:FindFirstChild(key)
 				return value and value.Value or 0
 			end)
@@ -184,7 +184,7 @@ profileRemote.OnServerInvoke = function(player, userId)
 	if not ok or not data then return nil end
 	nameOf(userId)
 	local eggs = data.eggs or {}
-	local profile = makeProfile(userId, data.taps or 0, data.coins or 0, data.luck or 0, data.selected or 1, function(key)
+	local profile = makeProfile(userId, data.taps or 0, data.coins or 0, data.luck or 0, data.selected or 1, data.pet or 0, function(key)
 		return eggs[key] or 0
 	end)
 	profiles[userId] = { time = os.clock(), data = profile }
