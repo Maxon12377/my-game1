@@ -325,10 +325,18 @@ local function doTap(player, session)
 	session.taps.Value += 1
 	local level = Config.levelOf(session.taps.Value)
 	if level > session.paidLevel then
+		-- яйцо за каждый 5-й уровень
+		local gift
+		for n = session.paidLevel + 1, level do
+			if n % PetConfig.GIFT_EVERY == 0 then
+				gift = PetConfig.rollGift()
+				session.eggs[tostring(gift)].Value += 1
+			end
+		end
 		session.paidLevel = level
 		session.coins.Value += Config.levelReward(level)
 		player:SetAttribute("Level", level)
-		levelRemote:FireClient(player, level, Config.levelReward(level))
+		levelRemote:FireClient(player, level, Config.levelReward(level), gift)
 	end
 	local daily = dailyOf(session)
 	daily.taps += 1
