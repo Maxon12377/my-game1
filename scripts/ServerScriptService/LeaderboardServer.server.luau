@@ -3,7 +3,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
+local Donate = require(ReplicatedStorage:WaitForChild("DonateConfig"))
 
 local SIZE = 50 -- сколько мест показывать
 local UPDATE_EVERY = 90 -- секунд между обновлениями общего топа
@@ -145,13 +147,26 @@ profileRemote.Parent = ReplicatedStorage
 local profiles = {} -- [userId] = { time, data } для тех, кого нет на сервере
 local lastAsk = {}
 
+-- есть ли VIP: у игрока на сервере спрашиваем атрибут, у остальных сам Roblox
+local function isVip(userId)
+	local online = Players:GetPlayerByUserId(userId)
+	if online then return online:GetAttribute("PassVIP") == true end
+	for _, offer in ipairs(Donate.OFFERS) do
+		if offer.key == "vip" and offer.id > 0 then
+			local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, userId, offer.id)
+			return ok and owns
+		end
+	end
+	return false
+end
+
 local function makeProfile(userId, taps, coins, luck, selected, pet, count)
 	local eggs = {}
 	for id = 1, 42 do
 		eggs[id] = count(tostring(id))
 	end
 	return {
-		userId = userId, name = names[userId] or "Игрок",
+		userId = userId, name = names[userId] or "Игрок", vip = isVip(userId),
 		taps = taps, coins = coins, luck = luck, selected = selected, pet = pet, eggs = eggs,
 	}
 end
