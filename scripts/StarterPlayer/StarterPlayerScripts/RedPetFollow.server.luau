@@ -70,7 +70,10 @@ RunService.RenderStepped:Connect(function(dt)
 		local id = player:GetAttribute("Pet") or 0
 		local pet = PetConfig.PETS[id]
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if not (pet and pet.secret and root) then
+		-- далёких питомцев не рисуем, чтобы телефоны не тормозили
+		local camera = workspace.CurrentCamera
+		local far = root and camera and (camera.CFrame.Position - root.Position).Magnitude > 150
+		if not (pet and pet.secret and root) or far then
 			remove(player)
 			continue
 		end
