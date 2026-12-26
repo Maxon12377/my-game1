@@ -554,7 +554,7 @@ dailyRemote.OnServerInvoke = function(player, action, id)
 		if slot == Config.DAILY_CHEST_DAY then
 			local eggId = rollEgg(9)
 			session.eggs[tostring(eggId)].Value += 1
-			dropRemote:FireClient(player, eggId)
+			dropRemote:FireClient(player, eggId, false, true)
 		end
 	elseif action == "task" then
 		for _, task_ in ipairs(Config.TASKS) do
@@ -814,12 +814,15 @@ function actions.chest(player, session)
 	session.coins.Value -= Config.CHEST_COST
 	local id = rollEgg(9) -- с 9-го начинаются необычные
 	session.eggs[tostring(id)].Value += 1
-	dropRemote:FireClient(player, id)
+	dropRemote:FireClient(player, id, false, true)
 	announce(player, id)
 end
 
 function actions.list(player, session, eggId, price, duration)
 	if not canTrade(player, session) then return end
+	-- защита от спама: каждый лот пишется в DataStore
+	if os.clock() - (session.lastList or -10) < 5 then return notify(player, "Подожди пару секунд") end
+	session.lastList = os.clock()
 	if not isEggId(eggId) or not isWhole(price, 1, Config.MAX_PRICE) then return end
 	if not table.find(Config.DURATIONS, duration) then return end
 	if not session.canSave or not lotStore then return notify(player, "Аукцион сейчас недоступен") end
@@ -907,6 +910,9 @@ end
 
 function actions.bid(player, session, lotId, amount)
 	if not canTrade(player, session) then return end
+	-- защита от спама: каждая ставка читает DataStore
+	if os.clock() - (session.lastBid or -10) < 2 then return notify(player, "Подожди пару секунд") end
+	session.lastBid = os.clock()
 	if type(lotId) ~= "string" or #lotId < 1 or #lotId > 50 then return end
 	if not isWhole(amount, 1, Config.MAX_PRICE) then return end
 	if not session.canSave or not lotStore then return notify(player, "Аукцион сейчас недоступен") end
