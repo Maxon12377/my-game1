@@ -269,7 +269,14 @@ local function fillProfile(data)
 		make("UIStroke", box, { Color = rarity.color, Thickness = 2 })
 		local image = make("ImageLabel", box, { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(92, 92), BackgroundTransparency = 1 })
 		PetConfig.apply(image, pet.id)
-		label(box, "ПИТОМЕЦ", UDim2.fromOffset(112, 20), UDim2.new(1, -122, 0, 18), Enum.TextXAlignment.Left)
+		local kind = label(box, pet.exclusive and "✨ Эксклюзив" or "ПИТОМЕЦ", UDim2.fromOffset(112, 20), UDim2.new(1, -122, 0, 18), Enum.TextXAlignment.Left)
+		if pet.exclusive then
+			PetConfig.paint(kind, pet.eggId, 0.15)
+			local frame = box:FindFirstChildOfClass("UIStroke")
+			frame.Color = Color3.new(1, 1, 1)
+			PetConfig.paint(frame, pet.eggId)
+			kind.TextStrokeTransparency = 0
+		end
 		label(box, pet.name, UDim2.fromOffset(112, 48), UDim2.new(1, -122, 0, 30), Enum.TextXAlignment.Left).TextColor3 = rarity.color
 	end
 
