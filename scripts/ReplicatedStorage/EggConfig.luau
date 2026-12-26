@@ -12,7 +12,7 @@ Config.DROP_CHANCE = 2 -- шанс в процентах, что тап даст
 
 -- сколько одинаковых яиц нужно на апгрейд в следующее
 -- (по рядам: обычные, необычные, редкие, мифические)
-Config.UPGRADE_COST = { 15, 20, 25, 30 }
+Config.UPGRADE_COST = { 15, 12, 8, 5 }
 
 Config.RARITIES = {
 	{ name = "Обычное", color = Color3.fromRGB(200, 200, 200) },
@@ -109,6 +109,53 @@ Config.DURATIONS = { 300, 1800, 7200 } -- 5 минут, 30 минут, 2 час�
 Config.MAX_LOTS = 3 -- своих лотов одновременно
 Config.MAX_BIDS = 3 -- торгов, в которых участвуешь, одновременно
 Config.SNIPE_TIME = 10 -- ставка в конце продлевает торги до стольких секунд
+
+-- ===== РУЛЕТКА =====
+Config.ROULETTE_RATE = 0.9 -- меньше 1, чтобы на рулетке нельзя было зарабатывать
+Config.ROULETTE_MAX = 0.75 -- самый большой шанс
+
+-- шанс от 0 до 1; ставить можно только на яйцо дороже своего
+function Config.rouletteChance(betId, targetId, count)
+	local bet, target = Config.EGGS[betId], Config.EGGS[targetId]
+	if target.price <= bet.price then return 0 end
+	return math.min(Config.ROULETTE_MAX, bet.price * count / target.price * Config.ROULETTE_RATE)
+end
+
+-- сколько яиц имеет смысл положить: больше шанс уже не поднимут
+function Config.rouletteMaxCount(betId, targetId)
+	return math.ceil(Config.ROULETTE_MAX * Config.EGGS[targetId].price / (Config.EGGS[betId].price * Config.ROULETTE_RATE))
+end
+
+-- ===== ЕЖЕДНЕВНЫЕ НАГРАДЫ И ЗАДАНИЯ (сутки по UTC) =====
+Config.DAILY_REWARDS = { 40, 60, 80, 100, 130, 160, 250 } -- дни серии, после 7-го по кругу
+Config.DAILY_CHEST_DAY = 7 -- в этот день ещё и яйцо не ниже необычного
+Config.DAILY_REWARD_TAPS = 100 -- столько тапов нужно, чтобы забрать награду дня
+
+Config.TASKS = {
+	{ id = "tap1", name = "Сделай 500 тапов", stat = "taps", goal = 500, reward = 40 },
+	{ id = "tap2", name = "Сделай 2500 тапов", stat = "taps", goal = 2500, reward = 100 },
+	{ id = "drop", name = "Выбей 15 яиц", stat = "drops", goal = 15, reward = 70 },
+	{ id = "spin", name = "Крутани улучшитель 3 раза", stat = "spins", goal = 3, reward = 50 },
+}
+Config.ALL_TASKS_BONUS = 80 -- за все задания сразу
+
+-- ===== УРОВЕНЬ ЗА ТАПЫ =====
+-- с уровня L на L+1 нужно 200 * L тапов: 200, 400, 600...
+Config.MAX_LEVEL = 100
+
+-- сколько всего тапов нужно для уровня
+function Config.levelStart(level)
+	return 100 * level * (level - 1)
+end
+
+function Config.levelOf(taps)
+	return math.min(Config.MAX_LEVEL, math.floor((1 + math.sqrt(1 + taps / 25)) / 2))
+end
+
+-- монеты за получение уровня: 20, 30, 40...
+function Config.levelReward(level)
+	return 10 * level
+end
 
 function Config.minBid(lot)
 	if not lot.bidderId then
