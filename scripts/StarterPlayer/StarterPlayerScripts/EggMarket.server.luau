@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
+local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
 local remote = ReplicatedStorage:WaitForChild("EggMarket")
 local coins = player:WaitForChild("leaderstats"):WaitForChild("Монеты")
 local eggs = player:WaitForChild("Eggs")
@@ -31,6 +32,19 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 5
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
+
+-- окно рынка выше кнопок (у них 5), сообщения выше окон
+local function layer(name, order)
+	local screen = Instance.new("ScreenGui")
+	screen.Name = name
+	screen.ResetOnSpawn = false
+	screen.DisplayOrder = order
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screen.Parent = player.PlayerGui
+	return screen
+end
+local windowGui = layer("MarketWindowGui", 9)
+local toastGui = layer("MarketToastGui", 11)
 
 local function round(object)
 	local corner = Instance.new("UICorner")
@@ -93,7 +107,7 @@ make("UICorner", coin, { CornerRadius = UDim.new(1, 0) })
 make("UIStroke", coin, { Color = Color3.fromRGB(190, 125, 20), Thickness = 2 })
 local coinSign = label(coin, "$", UDim2.fromScale(0.15, 0.1), UDim2.fromScale(0.7, 0.8), Color3.fromRGB(140, 85, 10))
 
-local panel = make("Frame", gui, {
+local panel = make("Frame", windowGui, {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
 	Size = UDim2.fromScale(0.94, 0.8), BackgroundColor3 = Color3.new(1, 1, 1),
 	Visible = false, Active = true,
@@ -124,7 +138,7 @@ button(panel, "X", UDim2.new(1, -48, 0, 8), UDim2.fromOffset(40, 36), Color3.fro
 end)
 
 -- сообщения от сервера
-local toast = label(gui, "", UDim2.new(0.5, -180, 0, 8), UDim2.fromOffset(360, 44))
+local toast = label(toastGui, "", UDim2.new(0.5, -180, 0, 8), UDim2.fromOffset(360, 44))
 toast.BackgroundColor3 = DARK
 toast.BackgroundTransparency = 0
 toast.Visible = false
@@ -143,7 +157,7 @@ local function showMessage(text)
 end
 
 -- ===== форма выставления лота =====
-local form = make("Frame", gui, {
+local form = make("Frame", windowGui, {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(320, 260), BackgroundColor3 = DARK, Visible = false, Active = true, ZIndex = 5,
 })
@@ -174,6 +188,11 @@ end
 label(form, "Срок торгов ↑ · комиссия " .. math.floor(Config.TAX * 100) .. "%", UDim2.fromOffset(12, 192), UDim2.new(1, -24, 0, 18))
 button(form, "Отмена", UDim2.new(0, 80, 1, -44), UDim2.new(1, -160, 0, 36), GRAY, function()
 	form.Visible = false
+end)
+
+Windows.add(panel)
+panel:GetPropertyChangedSignal("Visible"):Connect(function()
+	if not panel.Visible then form.Visible = false end
 end)
 
 local lots = {}
