@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
 local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
+local Style = require(ReplicatedStorage:WaitForChild("WindowStyle"))
 local remote = ReplicatedStorage:WaitForChild("EggMarket")
 local coins = player:WaitForChild("leaderstats"):WaitForChild("Монеты")
 local eggs = player:WaitForChild("Eggs")
@@ -81,8 +82,7 @@ local function button(parent, text, position, size, color, onClick)
 		Text = text, Position = position, Size = size, BackgroundColor3 = color,
 		Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = Color3.new(1, 1, 1),
 	})
-	round(b)
-	gradient(b, Color3.new(1, 1, 1), Color3.fromRGB(175, 175, 190))
+	Style.button(b)
 	b.Activated:Connect(function()
 		SoundService:PlayLocalSound(click)
 		onClick()
@@ -112,15 +112,12 @@ local panel = make("Frame", windowGui, {
 	Size = UDim2.fromScale(0.94, 0.8), BackgroundColor3 = Color3.new(1, 1, 1),
 	Visible = false, Active = true,
 })
-round(panel)
-gradient(panel, Color3.fromRGB(62, 48, 112), Color3.fromRGB(20, 16, 40))
-outline(panel, GOLD, 5)
+Style.window(panel, "market", { plate = false })
 local banner = make("Frame", panel, {
 	Position = UDim2.fromOffset(8, 6), Size = UDim2.new(1, -16, 0, 44),
 	BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
 })
-round(banner)
-gradient(banner, GOLD, Color3.fromRGB(150, 90, 20))
+Style.banner(banner, "market")
 make("UISizeConstraint", panel, { MaxSize = Vector2.new(720, 700) })
 local panelScale = make("UIScale", panel, {})
 
@@ -133,9 +130,9 @@ make("UIListLayout", content, { Padding = UDim.new(0, 8), HorizontalAlignment = 
 
 local title = label(panel, "💰 Рынок яиц", UDim2.fromOffset(60, 10), UDim2.new(1, -120, 0, 36), Color3.new(1, 1, 1))
 title.TextStrokeTransparency = 0.3
-button(panel, "X", UDim2.new(1, -48, 0, 8), UDim2.fromOffset(40, 36), Color3.fromRGB(200, 60, 60), function()
+Style.close(button(panel, "X", UDim2.new(1, -48, 0, 8), UDim2.fromOffset(40, 36), Color3.fromRGB(200, 60, 60), function()
 	panel.Visible = false
-end)
+end))
 
 -- сообщения от сервера
 local toast = label(toastGui, "", UDim2.new(0.5, -180, 0, 8), UDim2.fromOffset(360, 44))
@@ -143,7 +140,7 @@ toast.BackgroundColor3 = DARK
 toast.BackgroundTransparency = 0
 toast.Visible = false
 toast.ZIndex = 10
-round(toast)
+Style.banner(toast, "market")
 local toastNumber = 0
 
 local function showMessage(text)
@@ -161,11 +158,10 @@ local form = make("Frame", windowGui, {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromOffset(320, 260), BackgroundColor3 = DARK, Visible = false, Active = true, ZIndex = 5,
 })
-round(form)
-make("UIStroke", form, { Color = CREAM, Thickness = 2 })
+Style.window(form, "tag", { radius = 18 })
 
 local formTitle = label(form, "", UDim2.fromOffset(12, 10), UDim2.new(1, -24, 0, 30))
-label(form, "Стартовая цена (монеты):", UDim2.fromOffset(12, 50), UDim2.new(1, -24, 0, 22))
+label(form, "Стартовая цена (монеты):", UDim2.fromOffset(12, 50), UDim2.new(1, -24, 0, 22)).TextStrokeTransparency = 0.3
 local priceBox = make("TextBox", form, {
 	Position = UDim2.fromOffset(40, 80), Size = UDim2.new(1, -80, 0, 44), Text = "",
 	ClearTextOnFocus = false, Font = Enum.Font.FredokaOne, TextScaled = true,
@@ -185,7 +181,7 @@ for i, duration in ipairs(Config.DURATIONS) do
 			form.Visible = false
 		end)
 end
-label(form, "Срок торгов ↑ · комиссия " .. math.floor(Config.TAX * 100) .. "%", UDim2.fromOffset(12, 192), UDim2.new(1, -24, 0, 18))
+label(form, "Срок торгов ↑ · комиссия " .. math.floor(Config.TAX * 100) .. "%", UDim2.fromOffset(12, 192), UDim2.new(1, -24, 0, 18)).TextStrokeTransparency = 0.3
 button(form, "Отмена", UDim2.new(0, 80, 1, -44), UDim2.new(1, -160, 0, 36), GRAY, function()
 	form.Visible = false
 end)
@@ -267,7 +263,7 @@ local function row(order, eggId, title, subtitle, color)
 	local accent = color or GOLD
 	local frame = make("Frame", content, {
 		Size = UDim2.new(1, -12, 0, 78), LayoutOrder = order,
-		BackgroundColor3 = accent:Lerp(Color3.fromRGB(34, 28, 62), 0.75),
+		BackgroundColor3 = accent:Lerp(Style.THEMES.market.card, 0.8),
 	})
 	round(frame)
 	outline(frame, accent, 2)
