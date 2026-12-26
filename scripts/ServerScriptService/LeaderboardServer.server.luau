@@ -147,7 +147,7 @@ local lastAsk = {}
 
 local function makeProfile(userId, taps, coins, luck, selected, pet, count)
 	local eggs = {}
-	for id = 1, 32 do
+	for id = 1, 42 do
 		eggs[id] = count(tostring(id))
 	end
 	return {
