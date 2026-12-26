@@ -352,6 +352,14 @@ local function fillProfile(data)
 	end
 end
 
+-- закрытый профиль очищаем, чтобы 3D питомец не анимировался впустую
+profile:GetPropertyChangedSignal("Visible"):Connect(function()
+	if profile.Visible then return end
+	for _, child in ipairs(body:GetChildren()) do
+		if child:IsA("GuiObject") then child:Destroy() end
+	end
+end)
+
 local asking = false
 function openProfile(userId)
 	if asking then return end
