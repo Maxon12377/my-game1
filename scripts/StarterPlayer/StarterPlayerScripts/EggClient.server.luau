@@ -385,12 +385,15 @@ end
 local inventoryPanel, inventoryList = makePanel("🎒 Инвентарь", Color3.fromRGB(70, 150, 255))
 local chancePanel, chanceList = makePanel("🎲 Шансы выпадения", Color3.fromRGB(255, 135, 60))
 
+local inventoryCards = {}
+
 for _, info in ipairs(Config.EGGS) do
 	local _, chanceLabel = makeCard(chanceList, info)
 	local oneIn = math.floor(Config.TOTAL_WEIGHT / info.weight + 0.5)
 	chanceLabel.Text = percent(info.weight) .. " (1 из " .. oneIn .. ")"
 
 	local card, countLabel = makeCard(inventoryList, info)
+	table.insert(inventoryCards, { card = card, info = info })
 	local value = eggs:WaitForChild(tostring(info.id))
 	local function update()
 		card.Visible = value.Value > 0
@@ -440,6 +443,46 @@ for _, info in ipairs(Config.EGGS) do
 		if value.Value >= info.cost then
 			upgradeRemote:FireServer(info.id)
 		end
+	end)
+end
+
+-- сортировка в окне инвентаря
+do
+	local MODES = { "По порядку", "Сначала редкие", "Больше штук" }
+	local mode = 1
+
+	inventoryList.Position = UDim2.fromOffset(10, 114)
+	inventoryList.Size = UDim2.new(1, -20, 1, -124)
+
+	local sortButton = makeButton(inventoryPanel, "⇅ " .. MODES[mode], Color3.fromRGB(70, 140, 230))
+	sortButton.AnchorPoint = Vector2.new(0.5, 0)
+	sortButton.Position = UDim2.new(0.5, 0, 0, 74)
+	sortButton.Size = UDim2.fromOffset(220, 34)
+	sortButton.ZIndex = 12
+
+	local function sortCards()
+		for _, item in ipairs(inventoryCards) do
+			local id, count = item.info.id, eggs[tostring(item.info.id)].Value
+			local order = id
+			if mode == 2 then
+				order = -id
+			elseif mode == 3 then
+				order = id - count * 100
+			end
+			item.card.LayoutOrder = order
+		end
+		inventoryList.CanvasPosition = Vector2.zero
+	end
+
+	sortButton.Activated:Connect(function()
+		mode = mode % #MODES + 1
+		sortButton.Text = "⇅ " .. MODES[mode]
+		sortCards()
+	end)
+
+	-- пересортировка при открытии, чтобы карточки не прыгали под пальцем
+	inventoryPanel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if inventoryPanel.Visible then sortCards() end
 	end)
 end
 
