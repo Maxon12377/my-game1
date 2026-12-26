@@ -15,4 +15,12 @@ function Windows.add(window)
 	end)
 end
 
+-- открыто ли сейчас хоть одно окно
+function Windows.isOpen()
+	for _, window in ipairs(list) do
+		if window.Visible then return true end
+	end
+	return false
+end
+
 return Windows
