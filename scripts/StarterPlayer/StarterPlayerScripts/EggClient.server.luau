@@ -499,7 +499,7 @@ local function makeMenuButton(x, text, panel, color)
 	outline.Parent = button
 	button.AnchorPoint = Vector2.new(0.5, 0.5)
 	button.Position = UDim2.fromScale(x, 0.92)
-	button.Size = UDim2.fromScale(0.27, 0.07)
+	button.Size = UDim2.fromScale(0.23, 0.07)
 	button.Activated:Connect(function()
 		local open = not panel.Visible
 		for _, other in ipairs(panels) do
@@ -514,9 +514,9 @@ local function makeMenuButton(x, text, panel, color)
 	return button
 end
 
-local inventoryButton = makeMenuButton(0.2, "🎒 Инвентарь", inventoryPanel, Color3.fromRGB(80, 160, 255))
-makeMenuButton(0.5, "⚡ Апгрейд", upgradePanel, Color3.fromRGB(90, 205, 90))
-makeMenuButton(0.8, "🎲 Шансы", chancePanel, Color3.fromRGB(255, 130, 70))
+local inventoryButton = makeMenuButton(0.14, "🎒 Инвентарь", inventoryPanel, Color3.fromRGB(80, 160, 255))
+makeMenuButton(0.38, "⚡ Апгрейд", upgradePanel, Color3.fromRGB(90, 205, 90))
+makeMenuButton(0.62, "🎲 Шансы", chancePanel, Color3.fromRGB(255, 130, 70))
 
 badge = Instance.new("TextLabel")
 badge.AnchorPoint = Vector2.new(0.5, 0.5)
