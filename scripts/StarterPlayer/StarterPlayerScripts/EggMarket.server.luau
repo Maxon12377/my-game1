@@ -213,7 +213,7 @@ local search = make("TextBox", tools, {
 round(search)
 
 local SORTS = { "Скоро конец", "Дешёвые", "Дорогие", "Редкие" }
-local FILTERS = { "Все", "Мои", "Обычное", "Необычное", "Редкое", "Мифическое" }
+local FILTERS = { "Все", "Мои", "Обычное", "Необычное", "Редкое", "Мифическое", "Божественное" }
 local sortIndex, filterIndex = 1, 1
 
 local sortButton
@@ -300,7 +300,7 @@ local views = {}
 function views.sell()
 	for _, egg in ipairs(Config.EGGS) do
 		local count = eggs[tostring(egg.id)].Value
-		if count > 0 then
+		if count > 0 and not egg.secret then
 			local frame = row(egg.id, egg.id, egg.name .. " x" .. count, "Цена: " .. egg.price, egg.rarity.color)
 			rowButton(frame, 1, "Продать 1 (+" .. egg.price .. ")", GREEN, function()
 				remote:FireServer("sell", egg.id, "one")
@@ -318,7 +318,7 @@ function views.list()
 	for _, egg in ipairs(Config.EGGS) do
 		local count = eggs[tostring(egg.id)].Value
 		if count > 0 then
-			local frame = row(egg.id, egg.id, egg.name .. " x" .. count, "Выкуп игрой: " .. egg.price, egg.rarity.color)
+			local frame = row(egg.id, egg.id, egg.name .. " x" .. count, egg.secret and "Только аукцион" or "Выкуп игрой: " .. egg.price, egg.rarity.color)
 			rowButton(frame, 1, "Выставить", BLUE, function()
 				formEgg = egg.id
 				formTitle.Text = egg.name
