@@ -84,6 +84,15 @@ coinsLabel.BackgroundColor3 = DARK
 coinsLabel.BackgroundTransparency = 0
 round(coinsLabel)
 
+-- монетка: рисуем сами, эмодзи 🪙 в Roblox не отображается
+local coin = make("Frame", coinsLabel, {
+	AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0),
+	Size = UDim2.fromOffset(28, 28), BackgroundColor3 = Color3.fromRGB(255, 200, 50), BorderSizePixel = 0,
+})
+make("UICorner", coin, { CornerRadius = UDim.new(1, 0) })
+make("UIStroke", coin, { Color = Color3.fromRGB(190, 125, 20), Thickness = 2 })
+local coinSign = label(coin, "$", UDim2.fromScale(0.15, 0.1), UDim2.fromScale(0.7, 0.8), Color3.fromRGB(140, 85, 10))
+
 local panel = make("Frame", gui, {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
 	Size = UDim2.fromScale(0.94, 0.8), BackgroundColor3 = Color3.new(1, 1, 1),
@@ -363,7 +372,7 @@ function views.luck()
 end
 
 function render()
-	coinsLabel.Text = "💰 " .. coins.Value
+	coinsLabel.Text = tostring(coins.Value)
 	if not panel.Visible then return end
 	table.clear(timers)
 	for _, child in ipairs(content:GetChildren()) do
