@@ -12,7 +12,7 @@ Config.DROP_CHANCE = 2 -- шанс в процентах, что тап даст
 
 -- сколько одинаковых яиц нужно на апгрейд в следующее
 -- (по рядам: обычные, необычные, редкие, мифические)
-Config.UPGRADE_COST = { 10, 15, 20, 25 }
+Config.UPGRADE_COST = { 15, 20, 25, 30 }
 
 Config.RARITIES = {
 	{ name = "Обычное", color = Color3.fromRGB(200, 200, 200) },
@@ -69,6 +69,52 @@ function Config.apply(image, id)
 		image.ImageRectSize = Vector2.new(256, 256)
 		image.ImageRectOffset = egg.offset
 	end
+end
+
+-- ===== ЭКОНОМИКА =====
+-- за сколько монет игра выкупает яйцо (порядок как в списке яиц)
+-- цена следующего яйца всегда меньше, чем стоят яйца, потраченные на апгрейд,
+-- поэтому заработать на "апгрейд и продажа" нельзя
+local prices = {
+	1, 1, 1, 1, 1, 2, 2, 3,
+	5, 6, 7, 9, 11, 14, 17, 22,
+	50, 60, 75, 90, 110, 140, 180, 240,
+	500, 650, 850, 1100, 1600, 2400, 3500, 8000,
+}
+for i, egg in ipairs(Config.EGGS) do
+	egg.price = prices[i]
+end
+
+-- улучшение "удача": +0.25% к шансу яйца за каждый уровень
+Config.LUCK_BONUS = 0.25
+Config.LUCK_COSTS = { 1000, 3000, 8000, 20000, 50000 }
+
+-- сколько монет в сутки можно получить, продавая яйца самой игре
+-- (на аукцион это ограничение не действует)
+Config.DAILY_SELL_LIMIT = 1500
+
+-- плюшки магазина: временные бусты и сундук
+Config.BOOSTS = {
+	{ id = "double", name = "🍀 Двойная удача", info = "Яйца падают в 2 раза чаще", cost = 400, time = 300 },
+	{ id = "magnet", name = "🧲 Магнит редких", info = "Редкие и мифические x3", cost = 600, time = 300 },
+	{ id = "auto", name = "🤖 Автотапер", info = "Тапает сам, 4 раза в секунду", cost = 300, time = 300 },
+}
+-- сундук сразу даёт яйцо не ниже необычного (стоит дороже, чем в среднем окупается)
+Config.CHEST_COST = 300
+
+-- аукцион
+Config.TAX = 0.10 -- комиссия с продажи, эти монеты исчезают из игры
+Config.MAX_PRICE = 1000000
+Config.DURATIONS = { 300, 1800, 7200 } -- 5 минут, 30 минут, 2 часа
+Config.MAX_LOTS = 3 -- своих лотов одновременно
+Config.MAX_BIDS = 3 -- торгов, в которых участвуешь, одновременно
+Config.SNIPE_TIME = 10 -- ставка в конце продлевает торги до стольких секунд
+
+function Config.minBid(lot)
+	if not lot.bidderId then
+		return lot.price
+	end
+	return lot.price + math.max(1, math.ceil(lot.price * 0.05))
 end
 
 return Config
