@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("EggConfig"))
+local Windows = require(ReplicatedStorage:WaitForChild("Windows"))
 local selectRemote = ReplicatedStorage:WaitForChild("EggSelect")
 local upgradeRemote = ReplicatedStorage:WaitForChild("EggUpgrade")
 local tapRemote = ReplicatedStorage:WaitForChild("EggTap")
@@ -316,6 +317,7 @@ local function makePanel(title, accent)
 	end)
 
 	table.insert(panels, panel)
+	Windows.add(panel)
 	return panel, scroll
 end
 
