@@ -5,6 +5,7 @@ local HttpService = game:GetService("HttpService")
 local RS = game:GetService("ReplicatedStorage")
 local Sheets = require(RS.WeaponSheets)
 local Config = require(RS.ShopConfig)
+local Artifacts = require(RS.ArtifactConfig)
 
 local START_COINS, START_CASH = 100000, 200 -- тестовый запас, уменьшите перед релизом
 local MUZZLE_OFFSET = Vector3.new(0, 0.3, 0)
@@ -62,6 +63,9 @@ local function publish(player)
 	player:SetAttribute("Grenades", d.count.grenade or 0)
 	player:SetAttribute("GasGrenades", d.count.gas_grenade or 0)
 	player:SetAttribute("Mines", d.count.mine or 0)
+	player:SetAttribute("SmokeGrenades", d.count.smoke_grenade or 0)
+	player:SetAttribute("Dynamite", d.count.dynamite or 0)
+	player:SetAttribute("Artifacts", HttpService:JSONEncode(d.artifacts))
 	if player.Character then
 		player.Character:SetAttribute("Weapon", id or "")
 	end
@@ -247,6 +251,7 @@ local function buy(player, id)
 	if not w then return end
 	local gadget = w.slotType == "Throwable" or w.slotType == "Mine"
 	if not gadget and d.owned[id] then return end
+	if gadget and (d.count[id] or 0) >= 9 then return end -- не списывать деньги за полный запас
 	if d.coins < w.coins or d.cash < w.cash then return end
 	if d.skills.Accuracy < w.accuracy or d.skills.Strength < w.strength or d.skills.Explosions < w.explosions then return end
 	d.coins -= w.coins
@@ -256,6 +261,35 @@ local function buy(player, id)
 	else
 		d.owned[id] = true
 		d.ammo[id] = w.ammo
+	end
+end
+
+local function buyArtifact(player, id)
+	local d, artifact = data[player], Artifacts.ById[id]
+	if not artifact or d.artifacts[id] then return end
+	if d.coins < artifact.coins or d.cash < artifact.cash then return end
+	d.coins -= artifact.coins
+	d.cash -= artifact.cash
+	d.artifacts[id] = true
+end
+
+local function applyArtifacts(player, humanoid)
+	for id in pairs(data[player] and data[player].artifacts or {}) do
+		local artifact = Artifacts.ById[id]
+		if artifact.health then
+			humanoid.MaxHealth += artifact.health
+			humanoid.Health = humanoid.MaxHealth
+		end
+		if artifact.speed then
+			humanoid.WalkSpeed += artifact.speed
+		end
+		if artifact.jump then
+			if humanoid.UseJumpPower then
+				humanoid.JumpPower += artifact.jump
+			else
+				humanoid.JumpHeight += artifact.jump / 5
+			end
+		end
 	end
 end
 
@@ -324,6 +358,8 @@ Action.OnServerEvent:Connect(function(player, action, a, b)
 		d.reloading = nil
 	elseif action == "buy" and type(a) == "string" then
 		buy(player, a)
+	elseif action == "buyArtifact" and type(a) == "string" then
+		buyArtifact(player, a)
 	elseif action == "equip" and type(a) == "string" then
 		equip(player, a)
 	elseif action == "throw" and (a == "grenade" or a == "gas_grenade" or a == "smoke_grenade" or a == "dynamite") then
@@ -355,7 +391,7 @@ local function onJoin(player)
 		coins = START_COINS, cash = START_CASH, slot = 1, lastThrow = 0,
 		owned = { glock = true, uzi = true }, loadout = { "glock", "uzi" },
 		ammo = { glock = Config.Weapons.glock.ammo, uzi = Config.Weapons.uzi.ammo },
-		count = { grenade = 2, gas_grenade = 1, mine = 1 }, lastShot = {},
+		count = { grenade = 2, gas_grenade = 1, mine = 1 }, lastShot = {}, artifacts = {},
 	}
 	if not host then
 		host = player
@@ -365,6 +401,7 @@ local function onJoin(player)
 		task.spawn(function()
 			local humanoid = character:WaitForChild("Humanoid", 10)
 			if not humanoid then return end
+			applyArtifacts(player, humanoid)
 			humanoid.Died:Connect(function()
 				local current = data[player]
 				if not current then return end
