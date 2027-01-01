@@ -1,201 +1,195 @@
---!strict
 -- ThemeTokens (ModuleScript): ReplicatedStorage
--- Обсидиан и тёмный фиолет, кибер-индастриал, углы без скруглений.
+-- Обсидиан и тёмный фиолет. Размеры заданы в "макетных пикселях", UIScale подгоняет их под экран.
 
 local Theme = {}
-
-local rgb = Color3.fromRGB
+local hex = Color3.fromHex
 
 Theme.Colors = {
-	Hull = rgb(14, 10, 20),
-	Panel = rgb(24, 17, 34),
-	PanelLight = rgb(36, 25, 51),
-	Inset = rgb(9, 6, 14),
-	Edge = rgb(74, 51, 102),
-	Frost = rgb(200, 190, 214),
-	Muted = rgb(143, 130, 163),
-	Teal = rgb(182, 140, 232),
-	TealDark = rgb(92, 52, 133),
-	Coral = rgb(224, 101, 122),
-	Lime = rgb(76, 232, 122),
-	Gold = rgb(217, 167, 255),
-	Violet = rgb(110, 231, 183),
-	Coin = rgb(242, 201, 76),
-	Hover = rgb(59, 38, 84),
-	ActionTop = rgb(54, 41, 74),
-	ActionBottom = rgb(30, 21, 43),
-	ActionEdge = rgb(124, 92, 163),
-	Steel = rgb(168, 157, 184),
+	Hull = hex("#0E0A14"),
+	Panel = hex("#181122"),
+	Card = hex("#241933"),
+	Hover = hex("#3B2654"),
+	Active = hex("#5C3485"),
+	Edge = hex("#4A3366"),
+	Inset = hex("#09060E"),
+	Text = hex("#C8BED6"),
+	Muted = hex("#8F82A3"),
+	White = hex("#F4F0FA"),
+	Coin = hex("#F2C94C"),
+	Cash = hex("#6EE7B7"),
+	Lavender = hex("#D9A7FF"),
+	Promo = hex("#4CE87A"),
+	Danger = hex("#E0657A"),
 }
-
-Theme.Fonts = {
-	Title = Enum.Font.GothamBold,
-	Body = Enum.Font.Ubuntu,
-	Number = Enum.Font.RobotoMono,
-}
-
-Theme.AspectRatio = 16 / 9
-Theme.StrokeThickness = 1
+Theme.Fonts = { Title = Enum.Font.GothamBold, Body = Enum.Font.Gotham }
+Theme.DesignSize = Vector2.new(1212, 760)
 
 local C = Theme.Colors
 
-function Theme.stroke(target: GuiObject, color: Color3?, thickness: number?): UIStroke
-	local s = Instance.new("UIStroke")
-	s.Color = color or C.Edge
-	s.Thickness = thickness or Theme.StrokeThickness
+local function child(target, class)
+	local found = target:FindFirstChildOfClass(class)
+	if not found then
+		found = Instance.new(class)
+		found.Parent = target
+	end
+	return found
+end
+
+function Theme.stroke(target, color, thickness)
+	local s = child(target, "UIStroke")
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.LineJoinMode = Enum.LineJoinMode.Miter
-	s.Parent = target
+	s.Color = color or C.Edge
+	s.Thickness = thickness or 1
 	return s
 end
 
-local function shade(target: GuiObject, base: Color3)
-	local gradient = target:FindFirstChildOfClass("UIGradient")
-	if not gradient then
-		local created = Instance.new("UIGradient")
-		created.Rotation = 90
-		created.Parent = target
-		gradient = created
-	end
+-- BackgroundColor3 белый, цвет целиком задаёт вертикальный градиент
+local function shade(target, base, light, dark)
 	target.BackgroundColor3 = Color3.new(1, 1, 1)
-	;(gradient :: UIGradient).Color = ColorSequence.new(base:Lerp(Color3.new(1, 1, 1), 0.12), base:Lerp(Color3.new(0, 0, 0), 0.35))
+	local g = child(target, "UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(base:Lerp(Color3.new(1, 1, 1), light), base:Lerp(Color3.new(0, 0, 0), dark))
 end
 
--- variant: "panel" (по умолчанию), "sunken" или "hull"
-function Theme.ApplyPanelStyle(instance: GuiObject, variant: string?)
-	local base = variant == "sunken" and C.Inset or variant == "hull" and C.Hull or C.Panel
-	instance.BorderSizePixel = 0
-	shade(instance, base)
-	if not instance:FindFirstChildOfClass("UIStroke") then
-		Theme.stroke(instance)
-	end
+-- variant: "panel" | "card" | "sunken" | "hull"
+function Theme.ApplyPanelStyle(target, variant)
+	local bases = { panel = C.Panel, card = C.Card, sunken = C.Inset, hull = C.Hull }
+	variant = variant or "panel"
+	target.BorderSizePixel = 0
+	child(target, "UICorner").CornerRadius = UDim.new(0, 2)
+	shade(target, bases[variant], variant == "card" and 0.07 or 0.03, 0.22)
+	Theme.stroke(target, variant == "sunken" and C.Inset or C.Edge, variant == "card" and 2 or 1)
 end
 
--- state: "idle", "hover", "selected" или "action" (кнопки Buy / Equip)
-function Theme.ApplyButtonStyle(button: GuiButton, state: string?)
-	local base = state == "selected" and C.TealDark or state == "hover" and C.Hover or C.PanelLight
+-- state: "idle" | "hover" | "selected" | "action" | "disabled"
+function Theme.ApplyButtonStyle(button, state)
+	local bases = { idle = C.Card, hover = C.Hover, selected = C.Active, action = C.Hover, disabled = C.Panel }
+	state = state or "idle"
 	button.BorderSizePixel = 0
 	button.AutoButtonColor = false
-	shade(button, base)
-	if not button:FindFirstChildOfClass("UIStroke") then
-		Theme.stroke(button)
-	end
-	if state == "action" then
-		local gradient = button:FindFirstChildOfClass("UIGradient") :: UIGradient
-		gradient.Color = ColorSequence.new(C.ActionTop, C.ActionBottom)
-		local stroke = button:FindFirstChildOfClass("UIStroke") :: UIStroke
-		stroke.Color = C.ActionEdge
-	end
+	child(button, "UICorner").CornerRadius = UDim.new(0, 2)
+	shade(button, bases[state], 0.12, 0.3)
+	Theme.stroke(button, (state == "selected" or state == "action") and C.Lavender:Lerp(C.Edge, 0.6) or C.Edge)
 end
 
--- Корневой контейнер 16:9, вписанный в любой экран
-function Theme.root(screenGui: ScreenGui): Frame
-	local root = Instance.new("Frame")
-	root.Name = "Root"
-	root.AnchorPoint = Vector2.new(0.5, 0.5)
-	root.Position = UDim2.fromScale(0.5, 0.5)
-	root.Size = UDim2.fromScale(1, 1)
-	root.BackgroundColor3 = C.Hull
-	root.BorderSizePixel = 0
-
-	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = Theme.AspectRatio
-	ratio.AspectType = Enum.AspectType.FitWithinMaxSize
-	ratio.Parent = root
-
-	root.Parent = screenGui
-	return root
-end
-
-function Theme.panel(parent: Instance, name: string, pos: UDim2, size: UDim2, color: Color3?): Frame
+function Theme.frame(parent, variant, pos, size, name)
 	local f = Instance.new("Frame")
-	f.Name = name
-	f.Position = pos
-	f.Size = size
-	Theme.ApplyPanelStyle(f, color == C.Inset and "sunken" or color == C.Hull and "hull" or "panel")
-
-	local edge = Instance.new("Frame")
-	edge.Name = "TopEdge"
-	edge.Size = UDim2.new(1, 0, 0, 2)
-	edge.BackgroundColor3 = C.Edge
-	edge.BackgroundTransparency = 0.5
-	edge.BorderSizePixel = 0
-	edge.Parent = f
-
+	f.Name = name or "Frame"
+	f.Position, f.Size = pos, size
+	f.BorderSizePixel = 0
+	if variant then
+		Theme.ApplyPanelStyle(f, variant)
+	else
+		f.BackgroundTransparency = 1
+	end
 	f.Parent = parent
 	return f
 end
 
-function Theme.label(parent: Instance, text: string, pos: UDim2, size: UDim2, color: Color3?, font: Enum.Font?): TextLabel
+function Theme.label(parent, text, pos, size, color, textSize, align, font)
 	local l = Instance.new("TextLabel")
-	l.Position = pos
-	l.Size = size
+	l.Position, l.Size = pos, size
 	l.BackgroundTransparency = 1
 	l.Text = text
-	l.TextColor3 = color or C.Frost
+	l.TextColor3 = color or C.Text
+	l.TextSize = textSize or 14
 	l.Font = font or Theme.Fonts.Body
-	l.TextScaled = true
-	l.TextXAlignment = Enum.TextXAlignment.Left
-
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MinTextSize = 8
-	limit.MaxTextSize = 28
-	limit.Parent = l
-
+	l.TextXAlignment = align or Enum.TextXAlignment.Left
+	l.TextTruncate = Enum.TextTruncate.AtEnd
 	l.Parent = parent
 	return l
 end
 
-function Theme.button(parent: Instance, text: string, pos: UDim2, size: UDim2): TextButton
+-- Атрибуты Selected / Action / Disabled перекрашивают кнопку сами
+function Theme.button(parent, text, pos, size, textSize)
 	local b = Instance.new("TextButton")
 	b.Name = text
-	b.Position = pos
-	b.Size = size
+	b.Position, b.Size = pos, size
 	b.Text = ""
-	b.AutoButtonColor = false
-	b.BackgroundColor3 = C.PanelLight
-	b.BorderSizePixel = 0
-	Theme.stroke(b)
-
-	local caption = Theme.label(b, text, UDim2.fromScale(0.05, 0.18), UDim2.fromScale(0.9, 0.64))
+	local caption = Theme.label(b, text, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0),
+		C.White, textSize or 14, Enum.TextXAlignment.Center)
 	caption.Name = "Caption"
-	caption.TextXAlignment = Enum.TextXAlignment.Center
 
-	b:SetAttribute("Selected", false)
-	local function paint(hover: boolean)
-		Theme.ApplyButtonStyle(b, b:GetAttribute("Selected") and "selected" or hover and "hover" or b:GetAttribute("Action") and "action" or "idle")
+	local hover = false
+	local function paint()
+		Theme.ApplyButtonStyle(b, b:GetAttribute("Disabled") and "disabled"
+			or b:GetAttribute("Selected") and "selected"
+			or hover and "hover"
+			or b:GetAttribute("Action") and "action"
+			or "idle")
 	end
-	paint(false)
-	b.MouseEnter:Connect(function() paint(true) end)
-	b.MouseLeave:Connect(function() paint(false) end)
-	b:GetAttributeChangedSignal("Action"):Connect(function() paint(false) end)
-	b:GetAttributeChangedSignal("Selected"):Connect(function() paint(false) end)
-
+	b.MouseEnter:Connect(function() hover = true paint() end)
+	b.MouseLeave:Connect(function() hover = false paint() end)
+	b.AttributeChanged:Connect(paint)
+	paint()
 	b.Parent = parent
 	return b
 end
 
-function Theme.textBox(parent: Instance, placeholder: string, pos: UDim2, size: UDim2): TextBox
+function Theme.textBox(parent, placeholder, pos, size)
 	local t = Instance.new("TextBox")
-	t.Position = pos
-	t.Size = size
-	t.BackgroundColor3 = C.Inset
-	t.BorderSizePixel = 0
+	t.Position, t.Size = pos, size
 	t.Text = ""
 	t.PlaceholderText = placeholder
 	t.PlaceholderColor3 = C.Muted
-	t.TextColor3 = C.Frost
+	t.TextColor3 = C.White
 	t.Font = Theme.Fonts.Body
-	t.TextScaled = true
+	t.TextSize = 14
+	t.TextXAlignment = Enum.TextXAlignment.Left
 	t.ClearTextOnFocus = false
-	Theme.stroke(t)
-
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 22
-	limit.Parent = t
-
+	t.ClipsDescendants = true
+	-- без UIGradient: он перекрасил бы и сам текст
+	t.BackgroundColor3 = C.Inset
+	t.BorderSizePixel = 0
+	child(t, "UICorner").CornerRadius = UDim.new(0, 2)
+	Theme.stroke(t, C.Edge)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.Parent = t
 	t.Parent = parent
 	return t
+end
+
+-- ScrollingFrame со списком; CanvasSize считается вручную с учётом UIScale
+function Theme.scroller(parent, pos, size, grid)
+	local s = Instance.new("ScrollingFrame")
+	s.Position, s.Size = pos, size
+	s.BackgroundColor3 = C.Inset
+	s.BackgroundTransparency = 0.3
+	s.BorderSizePixel = 0
+	s.ScrollBarThickness = 8
+	s.ScrollBarImageColor3 = C.Edge
+	s.ScrollingDirection = Enum.ScrollingDirection.Y
+	s.CanvasSize = UDim2.new()
+	local layout = Instance.new(grid and "UIGridLayout" or "UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = s
+	s.Parent = parent
+
+	local function fit()
+		local gui = s:FindFirstAncestorOfClass("ScreenGui")
+		local scale = gui and gui:FindFirstChildWhichIsA("UIScale", true)
+		s.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y / (scale and scale.Scale or 1) + 4)
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
+	return s, layout
+end
+
+-- Корневой контейнер на всю ширину: макет не меньше DesignSize, затем масштаб
+function Theme.root(screenGui)
+	local root = Theme.frame(screenGui, nil, UDim2.new(), UDim2.fromScale(1, 1), "Root")
+	local scale = Instance.new("UIScale")
+	scale.Parent = root
+	local function fit()
+		local size = screenGui.AbsoluteSize
+		if size.X < 1 or size.Y < 1 then return end
+		scale.Scale = math.min(size.X / Theme.DesignSize.X, size.Y / Theme.DesignSize.Y)
+		root.Size = UDim2.fromOffset(size.X / scale.Scale, size.Y / scale.Scale)
+	end
+	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	return root
 end
 
 return Theme
